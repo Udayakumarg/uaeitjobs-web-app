@@ -22,7 +22,7 @@ import { CompanyLogo } from '../../components/CompanyLogo'
 import { FullPostingNotice } from '../../components/FullPostingNotice'
 import { useDocumentMeta } from '../../hooks/useDocumentMeta'
 import { errorMessage, jobsApi, seekerApi, type FilterMultiParams, type SavedSearch } from '../../services/api'
-import { findSeoHub } from '../../utils/seoHubs'
+import { findCategoryHub, findEmirateHub, findSeoHub } from '../../utils/seoHubs'
 
 // ── Publisher type ────────────────────────────────────────────────────────────
 type Publisher = { key: string; label: string; count: number }
@@ -181,7 +181,9 @@ export default function JobBrowse({ hubSlug }: { hubSlug?: string }) {
   // data
   const [jobs,        setJobs]        = useState<Job[]>([])
   const [total,       setTotal]       = useState(0)
+  const [pageNum,     setPageNum]     = useState(0)
   const [jobsLoading, setJobsLoading] = useState(true)
+  const [loadingMore, setLoadingMore] = useState(false)
 
   // detail (desktop only)
   const [selectedId,    setSelectedId]    = useState<number | null>(null)
@@ -231,32 +233,36 @@ export default function JobBrowse({ hubSlug }: { hubSlug?: string }) {
     setSearchParams(p, { replace: true })
   }, [query, company, emirates, jobCats, jobTypes, posted, sortBy, sources, easyApplyOnly, remoteOnly, activeHub, setSearchParams])
 
+  const buildFilterParams = useCallback((page: number): FilterMultiParams => {
+    const eArr = Array.from(emirates)
+    const cArr = Array.from(jobCats)
+    const tArr = Array.from(jobTypes)
+    const sArr = Array.from(sources)
+    return {
+      page,
+      size: 80,
+      ...(debouncedQuery.trim() && { q:                 debouncedQuery.trim() }),
+      ...(company.trim()        && { company:           company.trim() }),
+      ...(eArr.length           && { emirate:           eArr }),
+      ...(cArr.length           && { category:          cArr }),
+      ...(tArr.length           && { jobType:           tArr }),
+      ...(posted                && { postedAfter:       new Date(Date.now() - postedAfterMs(posted)).toISOString() }),
+      ...(sortBy !== 'newest'   && { sort:              SORT_PARAM[sortBy] }),
+      ...(sArr.length           && { publisher:         sArr }),
+      ...(easyApplyOnly         && { linkedinEasyApply: true }),
+      ...(remoteOnly            && { remoteUae:         true }),
+    }
+  }, [debouncedQuery, company, emirates, jobCats, jobTypes, posted, sortBy, sources, easyApplyOnly, remoteOnly])
+
   // fetch — search + all filtering in a single DB round-trip via filterMulti.
   // The 'q' param drives plainto_tsquery full-text ranking server-side so
   // results are never silently cropped by the 80-row page cap.
   useEffect(() => {
     let ok = true
     setJobsLoading(true)
+    setPageNum(0)
 
-    const eArr = Array.from(emirates)
-    const cArr = Array.from(jobCats)
-    const tArr = Array.from(jobTypes)
-    const sArr = Array.from(sources)
-
-    const params: FilterMultiParams = {
-      page: 0, size: 80,
-      ...(debouncedQuery.trim() && { q:              debouncedQuery.trim() }),
-      ...(company.trim()        && { company:        company.trim() }),
-      ...(eArr.length           && { emirate:         eArr }),
-      ...(cArr.length           && { category:        cArr }),
-      ...(tArr.length           && { jobType:         tArr }),
-      ...(posted                && { postedAfter:     new Date(Date.now() - postedAfterMs(posted)).toISOString() }),
-      ...(sortBy !== 'newest'   && { sort:            SORT_PARAM[sortBy] }),
-      ...(sArr.length           && { publisher:       sArr }),
-      ...(easyApplyOnly         && { linkedinEasyApply: true }),
-      ...(remoteOnly            && { remoteUae:       true }),
-    }
-    const req = jobsApi.filterMulti(params)
+    const req = jobsApi.filterMulti(buildFilterParams(0))
 
     req.then(({ data }) => {
       if (!ok) return
@@ -271,7 +277,27 @@ export default function JobBrowse({ hubSlug }: { hubSlug?: string }) {
       }
     }).catch(() => {}).finally(() => { if (ok) setJobsLoading(false) })
     return () => { ok = false }
-  }, [debouncedQuery, company, emirates, jobCats, jobTypes, posted, sortBy, sources, easyApplyOnly, remoteOnly])
+  }, [buildFilterParams])
+
+  async function loadMore() {
+    if (loadingMore || jobsLoading || jobs.length >= total) return
+    const next = pageNum + 1
+    setLoadingMore(true)
+    try {
+      const { data } = await jobsApi.filterMulti(buildFilterParams(next))
+      setJobs((prev) => {
+        const seen = new Set(prev.map((j) => j.id))
+        const added = data.content.filter((j) => !seen.has(j.id))
+        return [...prev, ...added]
+      })
+      setTotal(data.totalElements)
+      setPageNum(next)
+    } catch {
+      // keep existing list intact on transient failure
+    } finally {
+      setLoadingMore(false)
+    }
+  }
 
   useEffect(() => {
     if (!selectedId) return
@@ -477,55 +503,79 @@ export default function JobBrowse({ hubSlug }: { hubSlug?: string }) {
   }
 
   return (
-    /* 100vh on mobile measures the browser's collapsed-address-bar viewport,
-       not what's actually visible — so this panel rendered taller than the
-       real screen and the outer page could scroll, revealing the site
-       footer underneath what's meant to be a fixed, internally-scrolling
-       view. 100dvh tracks the real visible viewport as the address bar
-       shows/hides. */
-    <div className="flex flex-col bg-white h-[calc(100dvh-57px)]">
+    /* Natural window scroll on the job list paired with a sticky desktop detail
+       pane: scrolling anywhere on the page moves through roles instead of
+       trapping the wheel inside a fixed box and jumping straight to the footer. */
+    <div className="flex flex-col bg-[var(--surface-2)] min-h-[calc(100dvh-65px)]">
       <h1 className="sr-only">{activeHub ? activeHub.h1 : 'Browse UAE IT roles'}</h1>
 
       {/* ── Filter bar ─────────────────────────────────────────── */}
-      <FilterBar {...fp} onMobileOpen={() => setMobileOpen(true)} />
+      <div className="bg-white border-b border-[var(--border)]">
+        <FilterBar {...fp} onMobileOpen={() => setMobileOpen(true)} />
+      </div>
 
-      {/* ── SEO Hub context banner ─────────────────────────────── */}
-      {activeHub && (
-        <div className="border-b border-[var(--border)] bg-[var(--surface-2)] px-4 py-2.5 sm:px-6">
-          <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 text-xs">
-            <div className="flex flex-wrap items-center gap-2 min-w-0">
-              <Link to="/" className="text-slate-500 hover:text-slate-900">Home</Link>
-              <span className="text-slate-300">/</span>
-              <Link to="/jobs" className="text-slate-500 hover:text-slate-900">UAE IT Jobs</Link>
-              <span className="text-slate-300">/</span>
-              <span className="font-semibold text-slate-900">{activeHub.h1}</span>
-            </div>
+      {/* ── SEO Hub / Quick Explore strip ──────────────────────── */}
+      <div className="border-b border-[var(--border)] bg-white/90 px-4 py-2 sm:px-6">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 text-xs">
+          {activeHub ? (
+            <>
+              <div className="flex flex-wrap items-center gap-2 min-w-0">
+                <Link to="/" className="text-slate-500 hover:text-slate-900">Home</Link>
+                <span className="text-slate-300">/</span>
+                <Link to="/jobs" className="text-slate-500 hover:text-slate-900">UAE IT Jobs</Link>
+                <span className="text-slate-300">/</span>
+                <span className="font-semibold text-slate-900">{activeHub.h1}</span>
+              </div>
+              <div className="flex flex-wrap items-center gap-1.5">
+                {activeHub.relatedSlugs.slice(0, 5).map((relSlug) => {
+                  const rel = findSeoHub(relSlug)
+                  if (!rel) return null
+                  return (
+                    <Link
+                      key={rel.slug}
+                      to={`/jobs/${rel.slug}`}
+                      className="rounded-full border border-[var(--border)] bg-[var(--surface-2)] px-2.5 py-0.5 text-[11px] font-medium text-slate-600 transition hover:border-[var(--accent-ring)] hover:text-pink-700"
+                    >
+                      {rel.label}
+                    </Link>
+                  )
+                })}
+              </div>
+            </>
+          ) : (
             <div className="flex flex-wrap items-center gap-1.5">
-              {activeHub.relatedSlugs.slice(0, 4).map((relSlug) => {
-                const rel = findSeoHub(relSlug)
-                if (!rel) return null
+              <span className="mr-1 text-[11px] font-semibold uppercase tracking-wider text-slate-400">Explore UAE:</span>
+              {['dubai', 'abu-dhabi', 'sharjah', 'remote-uae', 'backend', 'devops', 'data-ml', 'security'].map((slug) => {
+                const hub = findSeoHub(slug)
+                if (!hub) return null
                 return (
                   <Link
-                    key={rel.slug}
-                    to={`/jobs/${rel.slug}`}
-                    className="rounded-full border border-[var(--border)] bg-white px-2.5 py-0.5 text-[11px] font-medium text-slate-600 transition hover:border-[var(--accent-ring)] hover:text-pink-700"
+                    key={hub.slug}
+                    to={`/jobs/${hub.slug}`}
+                    className="rounded-full border border-[var(--border)] bg-[var(--surface-2)] px-2.5 py-0.5 text-[11px] font-medium text-slate-600 transition hover:border-[var(--accent-ring)] hover:text-pink-700"
                   >
-                    {rel.label}
+                    {hub.label}
                   </Link>
                 )
               })}
+              <Link
+                to="/companies"
+                className="rounded-full border border-[var(--accent-ring)] bg-[var(--accent-soft)] px-2.5 py-0.5 text-[11px] font-semibold text-pink-700 transition hover:opacity-85"
+              >
+                Hiring Companies →
+              </Link>
             </div>
-          </div>
+          )}
         </div>
-      )}
+      </div>
 
-      {/* ── Panels (centred, same max width as the header) ─────── */}
-      <div className="flex flex-1 overflow-hidden min-h-0">
-        <div className="mx-auto flex w-full max-w-7xl overflow-hidden min-h-0 md:px-6 lg:px-8">
+      {/* ── Panels (centred, subtle side frame eliminates wide white voids) ─── */}
+      <div className="flex-1">
+        <div className="mx-auto flex w-full max-w-7xl items-start bg-white md:border-x md:border-[var(--border)] min-h-[calc(100dvh-165px)]">
 
-          {/* Job list */}
-          <aside className="w-full md:w-[380px] xl:w-[420px] shrink-0 flex flex-col border-r border-[var(--border)]">
-            <div className="px-4 py-2.5 border-b border-[var(--border)] shrink-0 flex items-center justify-between gap-2">
+          {/* Job list — flows with page scroll */}
+          <aside className="w-full md:w-[380px] xl:w-[420px] shrink-0 flex flex-col border-r border-[var(--border)] bg-white">
+            <div className="px-4 py-2.5 border-b border-[var(--border)] shrink-0 flex items-center justify-between gap-2 bg-white">
               <span className="text-xs font-bold text-black" aria-live="polite">
                 {jobsLoading ? '…' : `${total.toLocaleString()} ${total === 1 ? 'role' : 'roles'}`}
                 {!jobsLoading && hasFilters && (
@@ -550,8 +600,7 @@ export default function JobBrowse({ hubSlug }: { hubSlug?: string }) {
               </div>
             )}
 
-            <div className="flex-1 overflow-y-auto">
-              <div className="h-2" />
+            <div>
               {jobsLoading ? (
                 <div className="divide-y divide-[var(--border)]">
                   {Array.from({ length: 10 }).map((_, i) => (
@@ -573,43 +622,61 @@ export default function JobBrowse({ hubSlug }: { hubSlug?: string }) {
                   )}
                 </div>
               ) : (
-                <div className="divide-y divide-[var(--border)]">
-                  {jobs.map(job => (
-                    <JobListItem
-                      key={job.id}
-                      job={job}
-                      active={job.id === selectedId}
-                      isSaved={savedIds.has(job.id)}
-                      isApplied={appliedIds.has(job.id)}
-                      onSave={saveJob}
-                      onClick={handleJobClick}
-                    />
-                  ))}
-                </div>
+                <>
+                  <div className="divide-y divide-[var(--border)]">
+                    {jobs.map(job => (
+                      <JobListItem
+                        key={job.id}
+                        job={job}
+                        active={job.id === selectedId}
+                        isSaved={savedIds.has(job.id)}
+                        isApplied={appliedIds.has(job.id)}
+                        onSave={saveJob}
+                        onClick={handleJobClick}
+                      />
+                    ))}
+                  </div>
+                  {jobs.length < total && (
+                    <div className="border-t border-[var(--border)] bg-[var(--surface-2)] p-4 text-center">
+                      <p className="mb-2 text-xs text-slate-500">
+                        Showing {jobs.length.toLocaleString()} of {total.toLocaleString()} roles
+                      </p>
+                      <button
+                        type="button"
+                        onClick={loadMore}
+                        disabled={loadingMore}
+                        className="w-full rounded-lg border border-[var(--accent-ring)] bg-white px-4 py-2 text-xs font-semibold transition hover:bg-[var(--accent-soft)] disabled:opacity-50"
+                        style={{ color: PINK }}
+                      >
+                        {loadingMore ? 'Loading more…' : 'Load more roles'}
+                      </button>
+                    </div>
+                  )}
+                </>
               )}
             </div>
           </aside>
 
-          {/* Detail (desktop only) */}
-          <main ref={detailRef} className="hidden md:block flex-1 overflow-y-auto bg-white">
+          {/* Detail (desktop only — sticky alongside the scrolling role list) */}
+          <main ref={detailRef} className="hidden md:block flex-1 min-w-0 bg-white md:sticky md:top-[65px] md:h-[calc(100dvh-65px)] md:overflow-y-auto">
             {!selectedId ? (
               <div className="h-full flex flex-col items-center justify-center text-center p-10">
-                <div className="text-xs uppercase tracking-[0.2em] text-gray-300 mb-2">No role selected</div>
+                <div className="text-xs uppercase tracking-[0.2em] text-gray-400 mb-2">No role selected</div>
                 <p className="text-sm text-gray-500">Select a role from the list to view details.</p>
               </div>
             ) : detailLoading ? (
-              <div className="mx-auto max-w-3xl p-10 space-y-4">
+              <div className="p-8 space-y-4">
                 <div className="h-3 w-32 shimmer" /><div className="h-8 w-3/4 shimmer" />
                 <div className="h-3 w-1/2 shimmer" /><div className="h-24 shimmer mt-6" />
               </div>
             ) : detail ? (
               <DetailPanel
-            job={detail}
-            onSave={saveJob}
-            isSaved={savedIds.has(detail.id)}
-            isApplied={appliedIds.has(detail.id)}
-            onApply={(id) => setAppliedIds(prev => new Set([...prev, id]))}
-          />
+                job={detail}
+                onSave={saveJob}
+                isSaved={savedIds.has(detail.id)}
+                isApplied={appliedIds.has(detail.id)}
+                onApply={(id) => setAppliedIds(prev => new Set([...prev, id]))}
+              />
             ) : null}
           </main>
 
@@ -1354,7 +1421,7 @@ function DetailPanel({ job, onSave, isSaved, isApplied, onApply }: {
   }
 
   return (
-    <div className="mx-auto max-w-3xl p-8 xl:p-10">
+    <div className="p-6 lg:p-8">
       <div className="flex items-start justify-between gap-4 mb-6">
         <div className="min-w-0">
           <div className="flex items-center gap-2 mb-3">
@@ -1436,25 +1503,62 @@ function DetailPanel({ job, onSave, isSaved, isApplied, onApply }: {
       <JobDescriptionBlock job={job} />
       {applyUrl && isThinDescription(job) && <FullPostingNotice href={applyUrl} sourceName={sourceLabel(job)} />}
 
-      <div className="mt-10 pt-6 border-t border-[var(--border)] flex items-center justify-between text-xs text-gray-500 ">
-        <div className="flex items-center gap-4">
+      <div className="mt-8 pt-5 border-t border-[var(--border)] flex flex-wrap items-center justify-between gap-3 text-xs text-gray-500">
+        <div className="flex flex-wrap items-center gap-4">
           {(job.postedAt ?? job.createdAt) && <span className="flex items-center gap-1.5"><CalendarDays size={12} />{relativeTime(job.postedAt ?? job.createdAt)}</span>}
           {job.locationUae && <span className="flex items-center gap-1.5"><MapPin size={12} />{locationLabel(job.locationUae)}</span>}
           {job.jobType && <span className="flex items-center gap-1.5"><BriefcaseBusiness size={12} />{labelize(job.jobType)}</span>}
         </div>
-        {/* Plain <a>, not <Link> — this panel renders while already on /jobs, so a
-            client-side Link navigation to the same route doesn't remount the page and
-            the company filter state (only ever read from the URL on first mount) never
-            picks up the new query param. Same class of bug applySavedSearch works around
-            above via window.location.assign — a real browser navigation forces the reset. */}
-        <a href={`/jobs?company=${encodeURIComponent(job.companyName ?? '')}`} className="hover:underline" style={{ color: PINK }}>
-          More from {job.companyName} →
-        </a>
+        <div className="flex flex-wrap items-center gap-4">
+          <Link to={`/jobs/${job.id}`} className="font-medium text-slate-600 hover:underline">
+            Open full page →
+          </Link>
+          {/* Plain <a>, not <Link> — this panel renders while already on /jobs, so a
+              client-side Link navigation to the same route doesn't remount the page and
+              the company filter state (only ever read from the URL on first mount) never
+              picks up the new query param. Same class of bug applySavedSearch works around
+              above via window.location.assign — a real browser navigation forces the reset. */}
+          <a href={`/jobs?company=${encodeURIComponent(job.companyName ?? '')}`} className="font-medium hover:underline" style={{ color: PINK }}>
+            More from {job.companyName} →
+          </a>
+        </div>
       </div>
 
+      {/* Grounded hub cross-links — avoids empty white gaps on short postings */}
+      {(() => {
+        const eHub = findEmirateHub(job.emirate)
+        const cHub = findCategoryHub(job.jobCategory)
+        if (!eHub && !cHub && !job.remoteUae) return null
+        return (
+          <div className="mt-6 rounded-xl border border-[var(--border)] bg-[var(--surface-2)] p-4">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Explore similar UAE roles</p>
+            <div className="mt-2.5 flex flex-wrap gap-2">
+              {eHub && (
+                <Link to={`/jobs/${eHub.slug}`} className="rounded-full border border-[var(--border)] bg-white px-3 py-1 text-xs font-medium text-slate-700 hover:border-[var(--accent-ring)] hover:text-pink-700">
+                  {eHub.title}
+                </Link>
+              )}
+              {cHub && (
+                <Link to={`/jobs/${cHub.slug}`} className="rounded-full border border-[var(--border)] bg-white px-3 py-1 text-xs font-medium text-slate-700 hover:border-[var(--accent-ring)] hover:text-pink-700">
+                  {cHub.title}
+                </Link>
+              )}
+              {job.remoteUae && (
+                <Link to="/jobs/remote-uae" className="rounded-full border border-[var(--border)] bg-white px-3 py-1 text-xs font-medium text-slate-700 hover:border-[var(--accent-ring)] hover:text-pink-700">
+                  Remote UAE IT Jobs
+                </Link>
+              )}
+              <Link to="/companies" className="rounded-full border border-[var(--border)] bg-white px-3 py-1 text-xs font-medium text-slate-700 hover:border-[var(--accent-ring)] hover:text-pink-700">
+                Hiring Companies
+              </Link>
+            </div>
+          </div>
+        )
+      })()}
+
       {pinApply && applyButton(true) && (
-        <div className="pointer-events-none sticky bottom-0 -mx-8 xl:-mx-10 mt-6">
-          <div className="pointer-events-auto flex items-center gap-3 border-t border-[var(--border)] bg-white/95 px-8 py-3 backdrop-blur xl:px-10">
+        <div className="pointer-events-none sticky bottom-0 -mx-6 lg:-mx-8 mt-6">
+          <div className="pointer-events-auto flex items-center gap-3 border-t border-[var(--border)] bg-white/95 px-6 py-3 backdrop-blur lg:px-8">
             <div className="min-w-0 flex-1">
               <p className="truncate text-sm font-bold text-black">{job.title}</p>
               <p className="truncate text-xs uppercase tracking-wider text-gray-500">{job.companyName}</p>

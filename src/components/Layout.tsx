@@ -1,10 +1,15 @@
-import { Activity, Bookmark, Briefcase, Building2, LayoutDashboard, LogIn, Menu, Search, UserCog, UserRound, Users, Users2, X, Zap } from 'lucide-react'
-import { useState } from 'react'
-import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom'
+import { Activity, Bookmark, Briefcase, Building2, ChevronDown, Compass, LayoutDashboard, LogIn, Menu, Search, UserCog, UserRound, Users, Users2, X, Zap } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useAuthStore } from '../store/authStore'
+import { SEO_HUBS } from '../utils/seoHubs'
 import { ThemeMenu } from './ThemeMenu'
 import { Toasts } from './Toast'
 import { Button, Container } from './ui'
+
+const EMIRATE_LINKS = SEO_HUBS.slice(0, 8)
+const STACK_LINKS = SEO_HUBS.slice(8, 18)
+const COMBO_LINKS = SEO_HUBS.slice(18, 24)
 
 const navClass = ({ isActive }: { isActive: boolean }) =>
   `inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium tracking-tight transition ${
@@ -15,8 +20,29 @@ const navClass = ({ isActive }: { isActive: boolean }) =>
 
 export function Layout() {
   const [open, setOpen] = useState(false)
+  const [hubsOpen, setHubsOpen] = useState(false)
+  const hubsRef = useRef<HTMLDivElement>(null)
+  const location = useLocation()
   const navigate = useNavigate()
   const { user, logout } = useAuthStore()
+
+  useEffect(() => {
+    setHubsOpen(false)
+  }, [location.pathname])
+
+  useEffect(() => {
+    if (!hubsOpen) return
+    const onDown = (e: MouseEvent) => {
+      if (hubsRef.current && !hubsRef.current.contains(e.target as Node)) setHubsOpen(false)
+    }
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setHubsOpen(false) }
+    document.addEventListener('mousedown', onDown)
+    document.addEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('mousedown', onDown)
+      document.removeEventListener('keydown', onKey)
+    }
+  }, [hubsOpen])
 
   const handleLogout = () => {
     logout()
@@ -30,9 +56,72 @@ export function Layout() {
         <Search className="h-4 w-4" />
         Browse jobs
       </NavLink>
+      <div ref={hubsRef} className="relative hidden md:block">
+        <button
+          type="button"
+          onClick={() => setHubsOpen((v) => !v)}
+          aria-expanded={hubsOpen}
+          className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium tracking-tight transition ${
+            hubsOpen
+              ? 'bg-pink-50 text-pink-700 ring-1 ring-inset ring-pink-100'
+              : 'text-slate-600 hover:bg-slate-100 hover:text-slate-950'
+          }`}
+        >
+          <Compass className="h-4 w-4" />
+          Explore UAE
+          <ChevronDown className={`h-3.5 w-3.5 transition-transform ${hubsOpen ? 'rotate-180' : ''}`} />
+        </button>
+        {hubsOpen && (
+          <div className="absolute left-0 top-full mt-2 w-[540px] rounded-xl border border-slate-200 bg-white p-5 shadow-xl z-50">
+            <div className="grid grid-cols-3 gap-5">
+              <div>
+                <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">By Emirate</p>
+                <ul className="mt-2 space-y-1">
+                  {EMIRATE_LINKS.map((h) => (
+                    <li key={h.slug}>
+                      <Link to={`/jobs/${h.slug}`} className="block rounded px-2 py-1 text-xs font-medium text-slate-700 hover:bg-pink-50 hover:text-pink-700">
+                        {h.label}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+              <div>
+                <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">By Stack</p>
+                <ul className="mt-2 space-y-1">
+                  {STACK_LINKS.map((h) => (
+                    <li key={h.slug}>
+                      <Link to={`/jobs/${h.slug}`} className="block rounded px-2 py-1 text-xs font-medium text-slate-700 hover:bg-pink-50 hover:text-pink-700">
+                        {h.label}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+              <div>
+                <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Popular Searches</p>
+                <ul className="mt-2 space-y-1">
+                  {COMBO_LINKS.map((h) => (
+                    <li key={h.slug}>
+                      <Link to={`/jobs/${h.slug}`} className="block rounded px-2 py-1 text-xs font-medium text-slate-700 hover:bg-pink-50 hover:text-pink-700">
+                        {h.label}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+                <div className="mt-3 border-t border-slate-100 pt-2">
+                  <Link to="/companies" className="block rounded px-2 py-1 text-xs font-semibold text-pink-700 hover:bg-pink-50">
+                    All Hiring Companies →
+                  </Link>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
       <NavLink to="/companies" className={navClass}>
         <Building2 className="h-4 w-4" />
-        Companies
+        Hiring Companies
       </NavLink>
       {user?.userType === 'job_seeker' ? (
         <>
@@ -162,6 +251,20 @@ export function Layout() {
           <div id="mobile-navigation" className="border-t border-slate-200 bg-white px-4 py-4 md:hidden">
             <nav className="grid gap-4" onClick={() => setOpen(false)}>
               {links}
+              <div className="border-t border-slate-100 pt-3">
+                <p className="px-3 text-[11px] font-bold uppercase tracking-wider text-slate-400">Explore by Emirate &amp; Stack</p>
+                <div className="mt-2 flex flex-wrap gap-1.5 px-2">
+                  {[...EMIRATE_LINKS.slice(0, 4), ...STACK_LINKS.slice(0, 6)].map((h) => (
+                    <Link
+                      key={h.slug}
+                      to={`/jobs/${h.slug}`}
+                      className="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-700 hover:border-pink-200 hover:text-pink-700"
+                    >
+                      {h.label}
+                    </Link>
+                  ))}
+                </div>
+              </div>
             </nav>
             <div className="mt-4 flex items-center gap-2">
               <ThemeMenu align="left" />
@@ -191,7 +294,7 @@ export function Layout() {
       {/* ───── Footer ───────────────────────────────────────────── */}
       <footer className="mt-auto border-t border-slate-200/70 bg-white/60">
         <Container className="py-12">
-          <div className="grid gap-10 md:grid-cols-[1.5fr_1fr_1fr_1fr]">
+          <div className="grid gap-8 md:grid-cols-[1.4fr_1fr_1fr_1fr_1fr]">
             <div>
               <Link to="/" className="inline-flex items-center" aria-label="uaeitjobs home">
                 <img
@@ -210,32 +313,57 @@ export function Layout() {
 
             <div>
               <p className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-500">
+                By Emirate
+              </p>
+              <ul className="mt-4 grid gap-2 text-sm">
+                {EMIRATE_LINKS.map((h) => (
+                  <li key={h.slug}>
+                    <Link to={`/jobs/${h.slug}`} className="text-slate-700 hover:text-pink-700">
+                      {h.label} IT jobs
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-500">
+                By Tech Stack
+              </p>
+              <ul className="mt-4 grid gap-2 text-sm">
+                {STACK_LINKS.slice(0, 7).map((h) => (
+                  <li key={h.slug}>
+                    <Link to={`/jobs/${h.slug}`} className="text-slate-700 hover:text-pink-700">
+                      {h.label}
+                    </Link>
+                  </li>
+                ))}
+                <li>
+                  <Link to="/companies" className="font-medium text-pink-700 hover:text-pink-800">
+                    Hiring companies
+                  </Link>
+                </li>
+              </ul>
+            </div>
+
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-500">
                 For candidates
               </p>
               <ul className="mt-4 grid gap-2 text-sm">
                 <li>
                   <Link to="/jobs" className="text-slate-700 hover:text-pink-700">
-                    Browse jobs
+                    Browse all jobs
                   </Link>
                 </li>
                 <li>
-                  <Link to="/jobs/dubai" className="text-slate-700 hover:text-pink-700">
-                    IT jobs in Dubai
+                  <Link to="/jobs/devops-dubai" className="text-slate-700 hover:text-pink-700">
+                    DevOps in Dubai
                   </Link>
                 </li>
                 <li>
-                  <Link to="/jobs/abu-dhabi" className="text-slate-700 hover:text-pink-700">
-                    IT jobs in Abu Dhabi
-                  </Link>
-                </li>
-                <li>
-                  <Link to="/jobs/remote-uae" className="text-slate-700 hover:text-pink-700">
-                    Remote UAE jobs
-                  </Link>
-                </li>
-                <li>
-                  <Link to="/companies" className="text-slate-700 hover:text-pink-700">
-                    Hiring companies
+                  <Link to="/jobs/backend-dubai" className="text-slate-700 hover:text-pink-700">
+                    Backend in Dubai
                   </Link>
                 </li>
                 <li>

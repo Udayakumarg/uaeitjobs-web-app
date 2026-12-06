@@ -104,10 +104,10 @@ export default function CompaniesDirectory() {
   }), [items])
 
   useDocumentMeta({
-    title: 'UAE IT Hiring Companies — Directory of Tech Employers',
+    title: 'UAE Tech Companies Hiring Now — Official Career Pages',
     raw: true,
     description:
-      'Browse UAE organisations hiring for IT and technology roles. Click straight through to each company’s careers page. Banks, telecoms, government, startups and consultancies.',
+      'Browse UAE organisations hiring for IT and technology roles. Jump straight to each employer’s official careers page — banks, telecoms, government, startups and consultancies.',
     canonical: 'https://www.uaeitjobs.com/companies',
     jsonLd,
   })
@@ -117,14 +117,14 @@ export default function CompaniesDirectory() {
       {/* ── Header ─────────────────────────────────────────────────────── */}
       <header className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div className="max-w-2xl">
-          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-pink-700">Directory</p>
+          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-pink-700">Employer career pages</p>
           <h1 className="mt-2 text-3xl font-semibold tracking-tight text-slate-950 sm:text-4xl">
-            UAE IT Hiring Companies
+            UAE Tech Companies Hiring Now
           </h1>
           <p className="mt-3 text-base leading-7 text-slate-600">
             {total > 0
-              ? `${total} UAE organisation${total === 1 ? '' : 's'} that hire for IT and technology roles. Click any name to jump straight to their careers page.`
-              : 'UAE organisations that hire for IT and technology roles. Click any name to jump straight to their careers page.'}
+              ? `${total} UAE employer${total === 1 ? '' : 's'} actively hiring IT and software talent. Click any company to jump straight to its official careers page.`
+              : 'UAE employers actively hiring IT and software talent. Click any company to jump straight to its official careers page.'}
           </p>
         </div>
         <Link to={user ? '/companies/submit' : '/login?from=/companies/submit'}>

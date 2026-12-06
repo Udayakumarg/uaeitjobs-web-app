@@ -55,7 +55,7 @@ const LOCATION_HUBS = [
   { label: 'DevOps in Dubai',        to: '/jobs/devops-dubai'   },
   { label: 'Backend in Dubai',       to: '/jobs/backend-dubai'  },
   { label: 'Data & AI in Dubai',     to: '/jobs/data-ml-dubai'  },
-  { label: 'UAE Hiring Companies',   to: '/companies'           },
+  { label: 'Hiring Companies (Career Pages)', to: '/companies'           },
 ]
 
 const HOW_IT_WORKS_SEEKER = [
