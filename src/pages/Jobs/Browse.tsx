@@ -177,9 +177,7 @@ export default function JobBrowse({ hubSlug }: { hubSlug?: string }) {
   })
   const [jobTypes,        setJobTypes]       = useState<Set<string>>(() => new Set(searchParams.getAll('jobType')))
   const [posted,          setPosted]         = useState(() => searchParams.get('posted') ?? '')
-  const [sortBy,          setSortBy]         = useState(() =>
-    searchParams.get('sort') ?? (searchParams.get('q') ? 'relevance' : 'newest')
-  )
+  const [sortBy,          setSortBy]         = useState(() => searchParams.get('sort') ?? 'newest')
   const [suggestions,     setSuggestions]    = useState<SearchSuggestions>({ roles: [], companies: [], skills: [] })
   const [recentSearches,  setRecentSearches] = useState<string[]>(() => loadRecentSearches())
   const [sources,         setSources]        = useState<Set<string>>(() => new Set(searchParams.getAll('publisher')))
@@ -212,11 +210,6 @@ export default function JobBrowse({ hubSlug }: { hubSlug?: string }) {
 
   const handleQueryChange = useCallback((nextQuery: string) => {
     setQuery(nextQuery)
-    setSortBy(prev => {
-      if (nextQuery.trim() && prev === 'newest') return 'relevance'
-      if (!nextQuery.trim() && prev === 'relevance') return 'newest'
-      return prev
-    })
   }, [])
 
   // Live autocomplete & did-you-mean suggestions
