@@ -17,9 +17,11 @@ const SOURCE_COLORS: Record<string, string> = {
   naukrigulf: 'bg-orange-100 text-orange-700',
   gulftalent: 'bg-teal-100 text-teal-700',
   indeed:     'bg-indigo-100 text-indigo-700',
+  ats:        'bg-emerald-100 text-emerald-700',
+  oracle:     'bg-cyan-100 text-cyan-700',
 }
 
-const SCRAPER_SOURCES = ['bayt', 'naukrigulf', 'gulftalent', 'indeed'] as const
+const SCRAPER_SOURCES = ['ats', 'oracle', 'bayt', 'naukrigulf', 'gulftalent', 'indeed'] as const
 
 function SourceBadge({ source }: { source: string }) {
   return (
@@ -223,11 +225,13 @@ function SectionLabel({ children }: { children: React.ReactNode }) {
 // ─── Manual Trigger Panel ────────────────────────────────────────────────────
 
 const PLAYWRIGHT_SOURCES = [
-  { key: 'linkedin',   label: 'LinkedIn',   color: 'bg-blue-100 text-blue-700',   ring: 'hover:ring-blue-300'   },
-  { key: 'bayt',       label: 'Bayt',       color: 'bg-rose-100 text-rose-700',   ring: 'hover:ring-rose-300'   },
-  { key: 'naukrigulf', label: 'NaukriGulf', color: 'bg-orange-100 text-orange-700', ring: 'hover:ring-orange-300' },
-  { key: 'gulftalent', label: 'GulfTalent', color: 'bg-teal-100 text-teal-700',   ring: 'hover:ring-teal-300'   },
-  { key: 'indeed',     label: 'Indeed',     color: 'bg-indigo-100 text-indigo-700', ring: 'hover:ring-indigo-300' },
+  { key: 'ats',        label: 'UAE ATS',        color: 'bg-emerald-100 text-emerald-700', ring: 'hover:ring-emerald-300' },
+  { key: 'oracle',     label: 'Oracle Portals', color: 'bg-cyan-100 text-cyan-700',       ring: 'hover:ring-cyan-300'    },
+  { key: 'linkedin',   label: 'LinkedIn',       color: 'bg-blue-100 text-blue-700',       ring: 'hover:ring-blue-300'    },
+  { key: 'bayt',       label: 'Bayt',           color: 'bg-rose-100 text-rose-700',       ring: 'hover:ring-rose-300'    },
+  { key: 'naukrigulf', label: 'NaukriGulf',     color: 'bg-orange-100 text-orange-700',   ring: 'hover:ring-orange-300'  },
+  { key: 'gulftalent', label: 'GulfTalent',     color: 'bg-teal-100 text-teal-700',       ring: 'hover:ring-teal-300'    },
+  { key: 'indeed',     label: 'Indeed',         color: 'bg-indigo-100 text-indigo-700',   ring: 'hover:ring-indigo-300'  },
 ]
 
 const API_SOURCES = [

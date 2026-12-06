@@ -33,7 +33,7 @@ if (!SECRET) {
   process.exit(1)
 }
 
-const VALID_SOURCES = new Set(['bayt', 'naukrigulf', 'gulftalent', 'linkedin', 'indeed'])
+const VALID_SOURCES = new Set(['bayt', 'naukrigulf', 'gulftalent', 'linkedin', 'indeed', 'ats', 'oracle'])
 
 // Track which source is currently running so we don't double-launch — shared
 // between the HTTP trigger and the cron schedule below, so an admin clicking
@@ -109,24 +109,32 @@ const SCHEDULE_ENABLED      = process.env.SCHEDULE_ENABLED !== 'false'
 const SCHEDULE_LI_FRESHNESS = process.env.SCHEDULE_LI_FRESHNESS ?? 'r90000'
 
 if (SCHEDULE_ENABLED) {
-  cron.schedule('0 1 * * *',  () => launchSource('bayt'),       { timezone: 'UTC' })
-  cron.schedule('20 1 * * *', () => launchSource('naukrigulf'), { timezone: 'UTC' })
-  cron.schedule('40 1 * * *', () => launchSource('gulftalent'), { timezone: 'UTC' })
-  // Scheduled LinkedIn runs use LI_FRESHNESS to fetch only the last ~25h of
-  // postings — see the module docstring on why a daily full-market sweep
-  // would be wasteful once the database already has yesterday's jobs.
-  //
-  // LI_FETCH_DETAIL is on for the scheduled run specifically (manual runs
-  // still default to card-only, see linkedin/index.ts) so linkedinEasyApply
-  // — LinkedIn's own Easy Apply flag — actually gets populated day over day.
-  // Freshness narrowing already keeps the daily job count small enough that
-  // detail-fetching all of it is cheap; no LI_MAX_DETAIL cap needed here.
-  cron.schedule('0 2 * * *',  () => launchSource('linkedin', {
+  // Fast direct-API sources run every 2–3 hours (no browser, zero Cloudflare block)
+  cron.schedule('10 */2 * * *', () => launchSource('ats'),    { timezone: 'UTC' })
+  cron.schedule('25 */3 * * *', () => launchSource('oracle'), { timezone: 'UTC' })
+
+  // NaukriGulf runs every 4 hours via stealth Playwright
+  cron.schedule('40 */4 * * *', () => launchSource('naukrigulf'), { timezone: 'UTC' })
+
+  // Frequent LinkedIn guest-API incremental sweeps (last 6h) with gentle pacing to avoid 429s
+  cron.schedule('0 */4 * * *', () => launchSource('linkedin', {
+    LI_FRESHNESS: 'r21600',
+    LI_FETCH_DETAIL: 'true',
+    LI_CONCURRENCY: '2',
+    LI_DELAY_MS: '450',
+  }), { timezone: 'UTC' })
+
+  // Full 25h LinkedIn backfill once nightly + Cloudflare-sensitive boards once daily
+  cron.schedule('15 2 * * *', () => launchSource('linkedin', {
     LI_FRESHNESS: SCHEDULE_LI_FRESHNESS,
     LI_FETCH_DETAIL: 'true',
+    LI_CONCURRENCY: '2',
+    LI_DELAY_MS: '450',
   }), { timezone: 'UTC' })
-  cron.schedule('20 2 * * *', () => launchSource('indeed'),     { timezone: 'UTC' })
-  console.log('[trigger] Daily schedule armed: bayt 01:00, naukrigulf 01:20, gulftalent 01:40, linkedin 02:00, indeed 02:20 UTC')
+  cron.schedule('0 1 * * *',  () => launchSource('bayt'),       { timezone: 'UTC' })
+  cron.schedule('40 1 * * *', () => launchSource('gulftalent'), { timezone: 'UTC' })
+  cron.schedule('45 2 * * *', () => launchSource('indeed'),     { timezone: 'UTC' })
+  console.log('[trigger] Schedule armed: ats (every 2h), oracle (every 3h), naukrigulf + linkedin-6h (every 4h), linkedin-25h (02:15 UTC), bayt/gulftalent/indeed (daily)')
 } else {
   console.log('[trigger] SCHEDULE_ENABLED=false — daily cron disabled, manual triggers only')
 }

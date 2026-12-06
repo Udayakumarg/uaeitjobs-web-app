@@ -4,6 +4,7 @@ import { Page } from 'playwright'
 import { ScrapedJob } from '../types'
 import { delayWithJitter } from '../utils/delay'
 import { inferEmirate } from '../utils/location'
+import { isRelevantTechTitle, isUaeLocation } from '../utils/uae-filter'
 
 // Verified live 2026-08: NaukriGulf's `/jobs-in-uae?q=...` query param is
 // inert — it returns the same generic default listing regardless of what
@@ -35,8 +36,7 @@ const MAX_PAGES = parseInt(process.env.MAX_PAGES ?? '3', 10)
 const MAX_DETAIL = parseInt(process.env.NAUKRI_MAX_DETAIL ?? '60', 10)
 const FAIL_STREAK_LIMIT = 5
 const KNOWN_FILE = path.join(__dirname, '..', '..', '.cache', 'naukrigulf-known.json')
-const KNOWN_LIMIT = 20_000
-const IT_TITLE = /\b(engineer|developer|devops|sre|data|software|cloud|security|cyber|qa|test|analyst|architect|network|system|sysadmin|infrastructure|full.?stack|back.?end|front.?end|mobile|machine learning|ml|ai|ux|ui|database|dba|scrum|technical|programmer|it)\b/i
+const KNOWN_LIMIT = 5_000
 
 /** Job ids already handled in earlier runs; they are not visited again. */
 async function loadKnown(): Promise<Set<string>> {
@@ -263,8 +263,8 @@ export async function scrapeNaukrigulf(page: Page): Promise<ScrapedJob[]> {
         // Pass 2: now that the listing page's data is safely extracted, visit
         // each new job's own detail page for the real description.
         for (const c of cards) {
-          // Skip jobs we have already handled and titles that are clearly not IT (the backend would reject them).
-          const eligible = !known.has(c.jobId) && IT_TITLE.test(c.title)
+          const wantRole = isUaeLocation(c.location) && isRelevantTechTitle(c.title)
+          const eligible = !known.has(c.jobId) && wantRole
           const wantDetail = eligible && !detailsStopped && detailVisited < MAX_DETAIL
           let detail: Awaited<ReturnType<typeof fetchDetailDescription>> | null = null
           if (wantDetail) {
@@ -274,6 +274,7 @@ export async function scrapeNaukrigulf(page: Page): Promise<ScrapedJob[]> {
             if ('text' in detail) {
               detailOk++
               failStreak = 0
+              known.add(c.jobId)
             } else {
               detailFailures[detail.failure]++
               if (++failStreak >= FAIL_STREAK_LIMIT && !detailsStopped) {
@@ -281,9 +282,9 @@ export async function scrapeNaukrigulf(page: Page): Promise<ScrapedJob[]> {
                 console.warn(`  [naukrigulf] ${FAIL_STREAK_LIMIT} detail fetches failed in a row — stopping detail visits for this run`)
               }
             }
+          } else if (!isRelevantTechTitle(c.title)) {
+            known.add(c.jobId)
           }
-          // Remember handled jobs; jobs skipped only because of the cap stay unknown so a later run picks them up.
-          if (wantDetail || !eligible) known.add(c.jobId)
 
           jobs.push({
             externalId: c.jobId,

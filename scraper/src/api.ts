@@ -16,33 +16,44 @@ async function getToken(): Promise<string> {
   return _token
 }
 
-export async function postJobs(source: string, jobs: ScrapedJob[]): Promise<IngestResult> {
-  // Always POST even when jobs array is empty — this ensures every scraper run
-  // appears as a row in the ingest monitor so you can see it ran (and why it got 0).
+const BATCH_SIZE = 60
+
+async function postBatch(source: string, jobs: ScrapedJob[]): Promise<IngestResult> {
   const token = await getToken()
+  const url = `${BASE}/api/v1/admin/ingest/external`
+  const opts = { headers: { Authorization: `Bearer ${token}` }, timeout: 60_000 }
   try {
-    const { data } = await axios.post<IngestResult>(
-      `${BASE}/api/v1/admin/ingest/external`,
-      { source, jobs },
-      { headers: { Authorization: `Bearer ${token}` } }
-    )
+    const { data } = await axios.post<IngestResult>(url, { source, jobs }, opts)
     return data
   } catch (err) {
-    // The cached token is process-lifetime with no refresh — a multi-source
-    // run whose later batches land past the access-token's expiry used to
-    // throw here with no retry, discarding that source and (before the
-    // per-source try/catch in index.ts) every source still queued after it.
     if (axios.isAxiosError(err) && err.response?.status === 401) {
       console.log('  Token expired — re-authenticating and retrying once')
       _token = null
-      const token = await getToken()
+      const fresh = await getToken()
       const { data } = await axios.post<IngestResult>(
-        `${BASE}/api/v1/admin/ingest/external`,
+        url,
         { source, jobs },
-        { headers: { Authorization: `Bearer ${token}` } }
+        { headers: { Authorization: `Bearer ${fresh}` }, timeout: 60_000 },
       )
       return data
     }
     throw err
   }
+}
+
+export async function postJobs(source: string, jobs: ScrapedJob[]): Promise<IngestResult> {
+  if (jobs.length <= BATCH_SIZE) {
+    return postBatch(source, jobs)
+  }
+
+  const total: IngestResult = { source, fetched: 0, inserted: 0, duplicates: 0, rejected: 0 }
+  for (let i = 0; i < jobs.length; i += BATCH_SIZE) {
+    const chunk = jobs.slice(i, i + BATCH_SIZE)
+    const part = await postBatch(source, chunk)
+    total.fetched += part.fetched
+    total.inserted += part.inserted
+    total.duplicates += part.duplicates
+    total.rejected += part.rejected
+  }
+  return total
 }
