@@ -177,7 +177,10 @@ export default function JobBrowse({ hubSlug }: { hubSlug?: string }) {
   })
   const [jobTypes,        setJobTypes]       = useState<Set<string>>(() => new Set(searchParams.getAll('jobType')))
   const [posted,          setPosted]         = useState(() => searchParams.get('posted') ?? '')
-  const [sortBy,          setSortBy]         = useState(() => searchParams.get('sort') ?? 'newest')
+  const [sortBy,          setSortBy]         = useState(() =>
+    searchParams.get('sort') ?? (searchParams.get('q')?.trim() ? 'relevance' : 'newest')
+  )
+  const userPickedSortRef = useRef(Boolean(searchParams.get('sort')))
   const [suggestions,     setSuggestions]    = useState<SearchSuggestions>({ roles: [], companies: [], skills: [] })
   const [recentSearches,  setRecentSearches] = useState<string[]>(() => loadRecentSearches())
   const [sources,         setSources]        = useState<Set<string>>(() => new Set(searchParams.getAll('publisher')))
@@ -208,8 +211,16 @@ export default function JobBrowse({ hubSlug }: { hubSlug?: string }) {
     setRemoteOnly(!!activeHub?.remoteOnly)
   }, [hubSlug, activeHub])
 
+  const handleSortChange = useCallback((nextSort: string) => {
+    userPickedSortRef.current = true
+    setSortBy(nextSort)
+  }, [])
+
   const handleQueryChange = useCallback((nextQuery: string) => {
     setQuery(nextQuery)
+    if (!userPickedSortRef.current) {
+      setSortBy(nextQuery.trim() ? 'relevance' : 'newest')
+    }
   }, [])
 
   // Live autocomplete & did-you-mean suggestions
@@ -459,7 +470,7 @@ export default function JobBrowse({ hubSlug }: { hubSlug?: string }) {
   function clearAll() {
     setQuery(''); setCompany(''); setEmirates(new Set()); setJobCats(new Set())
     setJobTypes(new Set())
-    setPosted(''); setSortBy('newest'); setSources(new Set())
+    setPosted(''); setSortBy('newest'); userPickedSortRef.current = false; setSources(new Set())
     setEasyApplyOnly(false); setRemoteOnly(false)
     if (activeHub) navigate('/jobs', { replace: true })
   }
@@ -553,7 +564,7 @@ export default function JobBrowse({ hubSlug }: { hubSlug?: string }) {
     jobCats, onJobCatsChange: setJobCats,
     jobTypes, onJobTypesChange: setJobTypes,
     posted, onPostedChange: setPosted,
-    sortBy, onSortChange: setSortBy,
+    sortBy, onSortChange: handleSortChange,
     sources, onSourcesChange: setSources,
     easyApplyOnly, onEasyApplyOnlyChange: setEasyApplyOnly,
     remoteOnly, onRemoteOnlyChange: setRemoteOnly,
