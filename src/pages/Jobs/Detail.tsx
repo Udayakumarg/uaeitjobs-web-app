@@ -138,7 +138,13 @@ export default function JobDetail() {
           canonical: `https://www.uaeitjobs.com/jobs/${job.id}`,
           jsonLd: [buildJobPostingJsonLd(job), buildJobBreadcrumbJsonLd(job)],
         }
-      : { title: 'Job detail', description: 'Loading…' }
+      : loading
+        ? { title: 'Job detail', description: 'Loading…' }
+        : {
+            title: 'Role closed or unavailable',
+            description: 'This UAE IT job listing has expired or been archived. Browse active technology roles across Dubai, Abu Dhabi, and remote-UAE.',
+            robots: 'noindex, nofollow',
+          }
   )
 
   useEffect(() => {
@@ -254,8 +260,43 @@ export default function JobDetail() {
 
   if (error || !job) {
     return (
-      <div className="mx-auto max-w-3xl px-4 py-16 sm:px-6 text-slate-600">
-        {error || 'Job not found.'}
+      <div className="mx-auto max-w-2xl px-4 py-16 sm:px-6">
+        <div className="rounded-2xl border border-slate-200 bg-white p-8 shadow-sm">
+          <p className="text-xs font-bold uppercase tracking-wider text-pink-700">Listing closed</p>
+          <h1 className="mt-2 text-2xl font-bold tracking-tight text-slate-950">
+            This role is no longer open
+          </h1>
+          <p className="mt-2 text-sm leading-6 text-slate-600">
+            The employer may have filled the position or the listing has expired and been archived.
+            Explore currently active UAE IT and software roles below:
+          </p>
+          <div className="mt-6 flex flex-wrap gap-2.5">
+            <Link
+              to="/jobs"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-pink-700 px-4 py-2 text-sm font-semibold text-white transition hover:bg-pink-800"
+            >
+              Browse all active roles
+            </Link>
+            <Link
+              to="/jobs/dubai"
+              className="inline-flex items-center rounded-lg border border-slate-200 px-3.5 py-2 text-sm font-medium text-slate-700 transition hover:border-pink-200 hover:text-pink-700"
+            >
+              Dubai IT Jobs
+            </Link>
+            <Link
+              to="/jobs/abu-dhabi"
+              className="inline-flex items-center rounded-lg border border-slate-200 px-3.5 py-2 text-sm font-medium text-slate-700 transition hover:border-pink-200 hover:text-pink-700"
+            >
+              Abu Dhabi IT Jobs
+            </Link>
+            <Link
+              to="/jobs/remote-uae"
+              className="inline-flex items-center rounded-lg border border-slate-200 px-3.5 py-2 text-sm font-medium text-slate-700 transition hover:border-pink-200 hover:text-pink-700"
+            >
+              Remote UAE Jobs
+            </Link>
+          </div>
+        </div>
       </div>
     )
   }
