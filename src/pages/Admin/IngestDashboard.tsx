@@ -235,10 +235,10 @@ const PLAYWRIGHT_SOURCES = [
 ]
 
 const API_SOURCES = [
-  { key: 'jsearch',   label: 'JSearch',   color: 'bg-violet-100 text-violet-700' },
-  { key: 'adzuna',    label: 'Adzuna',    color: 'bg-sky-100 text-sky-700'       },
-  { key: 'remoteok',  label: 'RemoteOK',  color: 'bg-emerald-100 text-emerald-700' },
-  { key: 'himalayas', label: 'Himalayas', color: 'bg-amber-100 text-amber-700'   },
+  { key: 'jsearch',   label: 'JSearch (disabled)',   color: 'bg-slate-100 text-slate-500' },
+  { key: 'adzuna',    label: 'Adzuna (disabled)',    color: 'bg-slate-100 text-slate-500' },
+  { key: 'remoteok',  label: 'RemoteOK (disabled)',  color: 'bg-slate-100 text-slate-500' },
+  { key: 'himalayas', label: 'Himalayas (disabled)', color: 'bg-slate-100 text-slate-500' },
 ]
 
 function ManualTriggerPanel({
@@ -329,7 +329,7 @@ function ManualTriggerPanel({
             </span>
           )}
         </p>
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-7">
           {PLAYWRIGHT_SOURCES.map(({ key, label, color, ring }) => {
             const status   = scraperStatus[key]
             const isActive = status === 'running' || triggering === key
@@ -378,7 +378,7 @@ function ManualTriggerPanel({
             disabled={suggesting}
             onClick={suggestKeywords}
             className="ml-auto"
-            title="Ask the LLM to propose new search keywords not already covered — added at the lowest rotation tier, still has to earn its place via real insert rates"
+            title="Ask the LLM to propose new 2026 UAE IT search keywords — automatically picked up by the LinkedIn scraper"
           >
             <Sparkles size={12} />
             {suggesting ? 'Asking LLM…' : 'Suggest keywords (LLM)'}
@@ -400,7 +400,7 @@ function ManualTriggerPanel({
 function keywordStats(runs: IngestRunLog[]) {
   const map = new Map<string, { fetched: number; inserted: number; runs: number }>()
   for (const r of runs) {
-    if (!r.keyword || r.source !== 'jsearch') continue
+    if (!r.keyword) continue
     const e = map.get(r.keyword) ?? { fetched: 0, inserted: 0, runs: 0 }
     e.fetched  += r.fetched
     e.inserted += r.inserted

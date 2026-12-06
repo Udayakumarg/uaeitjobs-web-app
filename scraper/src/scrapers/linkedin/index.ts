@@ -31,6 +31,7 @@
  *   LI_FRESHNESS     e.g. r604800 to limit to the past week
  */
 import { ScrapedJob } from '../../types'
+import { fetchKeywords } from '../../api'
 import { ExhaustedError, fetchHtml, intEnv, mapWithConcurrency, sleep } from './client'
 import { JobDetail, SearchCard, parseDetail, parseSearchCards, toScrapedJob } from './parse'
 import { Query, buildQueries, detailUrl, searchUrl } from './queries'
@@ -72,7 +73,8 @@ process.once('SIGINT', onSignal)
 process.once('SIGTERM', onSignal)
 
 export async function scrapeLinkedIn(): Promise<ScrapedJob[]> {
-  const queries = buildQueries()
+  const dbKeywords = await fetchKeywords()
+  const queries = buildQueries(dbKeywords)
   console.log(
     `  [linkedin] ${queries.length} queries ` +
     `(${new Set(queries.map(q => q.keyword)).size} keywords x ${new Set(queries.map(q => q.location)).size} locations) ` +

@@ -39,14 +39,24 @@ const DEFAULT_KEYWORDS = [
   'data scientist',
   'data analyst',
   'machine learning engineer',
+  'mlops engineer',
   'ai engineer',
+  'llm engineer',
+  'gen ai engineer',
   'business intelligence developer',
+  'power bi developer',
+  'snowflake developer',
+  'databricks engineer',
   'database administrator',
   // Quality and security
   'qa engineer',
   'test automation engineer',
+  'devsecops engineer',
   'cybersecurity engineer',
   'security analyst',
+  'soc analyst',
+  'iam engineer',
+  'grc analyst',
   'penetration tester',
   // Product and delivery
   'product manager technology',
@@ -58,18 +68,22 @@ const DEFAULT_KEYWORDS = [
   'enterprise architect',
   'it manager',
   'engineering manager',
-  'cto',
   // Named stacks — these surface postings whose titles omit the generic role
   'java developer',
   'python developer',
   'dotnet developer',
   'javascript developer',
   'react developer',
+  'react native developer',
+  'flutter developer',
   'angular developer',
   'node js developer',
   'php developer',
+  'terraform engineer',
+  'servicenow developer',
   'salesforce developer',
   'sap consultant',
+  'sap developer',
   'oracle developer',
   'erp consultant',
 ]
@@ -103,8 +117,18 @@ export interface Query {
  * change — useful for testing a single keyword, or for a scheduled job that
  * sweeps a subset on rotation.
  */
-export function buildQueries(): Query[] {
-  const keywords = listEnv('LI_KEYWORDS') ?? DEFAULT_KEYWORDS
+export function buildQueries(extraKeywords: string[] = []): Query[] {
+  const override = listEnv('LI_KEYWORDS')
+  const baseKeywords = override ?? DEFAULT_KEYWORDS
+  const seen = new Set(baseKeywords.map(k => k.toLowerCase()))
+  const keywords = override
+    ? baseKeywords
+    : [
+        ...baseKeywords,
+        ...extraKeywords
+          .map(k => k.replace(/\s+uae$/i, '').trim())
+          .filter(k => k.length >= 3 && !seen.has(k.toLowerCase()) && seen.add(k.toLowerCase())),
+      ]
   const locations = listEnv('LI_LOCATIONS') ?? DEFAULT_LOCATIONS
 
   const queries: Query[] = []

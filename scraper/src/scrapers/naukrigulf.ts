@@ -286,6 +286,12 @@ export async function scrapeNaukrigulf(page: Page): Promise<ScrapedJob[]> {
             known.add(c.jobId)
           }
 
+          // Skip non-UAE / non-IT cards before pushing so ingest_run_log stays clean
+          if (!wantRole) {
+            known.add(c.jobId)
+            continue
+          }
+
           jobs.push({
             externalId: c.jobId,
             title: c.title,
