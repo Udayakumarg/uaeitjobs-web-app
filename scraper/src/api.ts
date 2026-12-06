@@ -16,12 +16,14 @@ async function getToken(): Promise<string> {
   return _token
 }
 
-const BATCH_SIZE = 60
+// Backend formats new job descriptions sequentially via LLM (~1.5-2.5s per job),
+// so keeping batches small ensures each POST finishes well under nginx's 60s proxy timeout.
+const BATCH_SIZE = 10
 
 async function postBatch(source: string, jobs: ScrapedJob[]): Promise<IngestResult> {
   const token = await getToken()
   const url = `${BASE}/api/v1/admin/ingest/external`
-  const opts = { headers: { Authorization: `Bearer ${token}` }, timeout: 60_000 }
+  const opts = { headers: { Authorization: `Bearer ${token}` }, timeout: 90_000 }
   try {
     const { data } = await axios.post<IngestResult>(url, { source, jobs }, opts)
     return data
@@ -33,7 +35,7 @@ async function postBatch(source: string, jobs: ScrapedJob[]): Promise<IngestResu
       const { data } = await axios.post<IngestResult>(
         url,
         { source, jobs },
-        { headers: { Authorization: `Bearer ${fresh}` }, timeout: 60_000 },
+        { headers: { Authorization: `Bearer ${fresh}` }, timeout: 90_000 },
       )
       return data
     }
