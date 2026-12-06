@@ -159,6 +159,12 @@ export const authApi = {
   logout: () => api.post('/auth/logout'),
 }
 
+export interface SearchSuggestions {
+  roles: { value: string; count: number }[]
+  companies: { value: string; count: number }[]
+  skills: string[]
+}
+
 export const jobsApi = {
   list: (params?: Record<string, string | number | boolean | undefined>) => api.get<Page<Job>>('/jobs', { params }),
   detail: (id: string | number) => api.get<Job>(`/jobs/${id}`),
@@ -170,6 +176,7 @@ export const jobsApi = {
       paramsSerializer: { indexes: null }, // prevents bracket notation: emirate[0]=...
     })
   },
+  suggest: (q: string) => api.get<SearchSuggestions>('/jobs/suggest', { params: { q } }),
   stats: () => api.get<{ totalJobs: number; countriesRepresented: number; companies: number }>('/stats'),
   /** Job boards that have more than minCount active jobs (default 5).
    *  Used by the Browse page Source filter so new boards appear automatically. */

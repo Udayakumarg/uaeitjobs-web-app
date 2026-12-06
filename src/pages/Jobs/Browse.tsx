@@ -21,7 +21,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { CompanyLogo } from '../../components/CompanyLogo'
 import { FullPostingNotice } from '../../components/FullPostingNotice'
 import { useDocumentMeta } from '../../hooks/useDocumentMeta'
-import { errorMessage, jobsApi, seekerApi, type FilterMultiParams, type SavedSearch } from '../../services/api'
+import { errorMessage, jobsApi, seekerApi, type FilterMultiParams, type SavedSearch, type SearchSuggestions } from '../../services/api'
 import { findCategoryHub, findEmirateHub, findSeoHub } from '../../utils/seoHubs'
 
 // ── Publisher type ────────────────────────────────────────────────────────────
@@ -62,6 +62,7 @@ const POSTED_OPTIONS = [
 ]
 
 const SORT_OPTIONS = [
+  { value: 'relevance',   label: 'Best match'     },
   { value: 'newest',      label: 'Newest first'   },
   { value: 'oldest',      label: 'Oldest first'   },
   { value: 'salary_high', label: 'Salary: High ↓' },
@@ -69,9 +70,9 @@ const SORT_OPTIONS = [
 ]
 
 // Frontend sort option -> backend `sort` query param. 'newest' is the
-// backend's own default (sent as no param at all — see below) so it isn't
-// listed here.
+// backend's own default (sent as no param at all).
 const SORT_PARAM: Record<string, string> = {
+  relevance:   'relevance',
   oldest:      'date_asc',
   salary_high: 'salary_desc',
   salary_low:  'salary_asc',
@@ -103,6 +104,43 @@ function toggleSet<T>(set: Set<T>, v: T): Set<T> {
 function postedAfterMs(k: string): number {
   const d: Record<string, number> = { '24h': 1, '3d': 3, '7d': 7, '14d': 14, '30d': 30 }
   return (d[k] ?? 0) * 86400000
+}
+
+const RECENT_SEARCHES_KEY = 'uaeitjobs.recentSearches'
+function loadRecentSearches(): string[] {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(RECENT_SEARCHES_KEY) ?? '[]')
+    return Array.isArray(parsed) ? parsed.filter((s): s is string => typeof s === 'string').slice(0, 5) : []
+  } catch { return [] }
+}
+function saveRecentSearch(term: string) {
+  const clean = term.trim()
+  if (clean.length < 2) return
+  try {
+    const next = [clean, ...loadRecentSearches().filter(s => s.toLowerCase() !== clean.toLowerCase())].slice(0, 5)
+    localStorage.setItem(RECENT_SEARCHES_KEY, JSON.stringify(next))
+  } catch { /* ignore storage errors */ }
+}
+
+function HighlightText({ text, query }: { text: string; query: string }) {
+  const tokens = query
+    .replace(/["()-]/g, ' ')
+    .split(/\s+/)
+    .map(t => t.trim())
+    .filter(t => t.length >= 2 && t.toUpperCase() !== 'OR')
+  if (!tokens.length || !text) return <>{text}</>
+  const escaped = tokens.map(t => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')
+  const re = new RegExp(`(${escaped})`, 'ig')
+  const parts = text.split(re)
+  return (
+    <>
+      {parts.map((part, i) =>
+        i % 2 === 1
+          ? <mark key={i} className="rounded px-0.5 bg-[var(--accent-soft)] text-[var(--accent)] font-semibold">{part}</mark>
+          : <span key={i}>{part}</span>
+      )}
+    </>
+  )
 }
 
 // ── Main component ────────────────────────────────────────────────────────────
@@ -139,7 +177,11 @@ export default function JobBrowse({ hubSlug }: { hubSlug?: string }) {
   })
   const [jobTypes,        setJobTypes]       = useState<Set<string>>(() => new Set(searchParams.getAll('jobType')))
   const [posted,          setPosted]         = useState(() => searchParams.get('posted') ?? '')
-  const [sortBy,          setSortBy]         = useState(() => searchParams.get('sort') ?? 'newest')
+  const [sortBy,          setSortBy]         = useState(() =>
+    searchParams.get('sort') ?? (searchParams.get('q') ? 'relevance' : 'newest')
+  )
+  const [suggestions,     setSuggestions]    = useState<SearchSuggestions>({ roles: [], companies: [], skills: [] })
+  const [recentSearches,  setRecentSearches] = useState<string[]>(() => loadRecentSearches())
   const [sources,         setSources]        = useState<Set<string>>(() => new Set(searchParams.getAll('publisher')))
   // Kept as the same 'linkedin=easy' URL param used before this was simplified
   // from a dropdown to a toggle, so old bookmarks/saved searches keep working.
@@ -167,6 +209,31 @@ export default function JobBrowse({ hubSlug }: { hubSlug?: string }) {
     setEasyApplyOnly(false)
     setRemoteOnly(!!activeHub?.remoteOnly)
   }, [hubSlug, activeHub])
+
+  const handleQueryChange = useCallback((nextQuery: string) => {
+    setQuery(nextQuery)
+    setSortBy(prev => {
+      if (nextQuery.trim() && prev === 'newest') return 'relevance'
+      if (!nextQuery.trim() && prev === 'relevance') return 'newest'
+      return prev
+    })
+  }, [])
+
+  // Live autocomplete & did-you-mean suggestions
+  useEffect(() => {
+    const clean = query.trim()
+    if (clean.length < 2) {
+      setSuggestions({ roles: [], companies: [], skills: [] })
+      return
+    }
+    let active = true
+    const id = window.setTimeout(() => {
+      jobsApi.suggest(clean)
+        .then(({ data }) => { if (active) setSuggestions(data) })
+        .catch(() => {})
+    }, 180)
+    return () => { active = false; window.clearTimeout(id) }
+  }, [query])
 
   // dynamic publisher list — loaded once, falls back to static list while fetching
   const [publishers, setPublishers] = useState<Publisher[]>(SOURCE_FALLBACK)
@@ -267,6 +334,10 @@ export default function JobBrowse({ hubSlug }: { hubSlug?: string }) {
       const r = data.content
       setJobs(r)
       setTotal(data.totalElements)
+      if (debouncedQuery.trim().length >= 2 && r.length > 0) {
+        saveRecentSearch(debouncedQuery)
+        setRecentSearches(loadRecentSearches())
+      }
       // Auto-select first job on desktop — keeps panel in sync when filters change
       if (r.length > 0 && window.innerWidth >= 768) {
         setSelectedId(r[0].id)
@@ -482,7 +553,9 @@ export default function JobBrowse({ hubSlug }: { hubSlug?: string }) {
   const hasFilters  = activeCount > 0
 
   const fp = {
-    query, onQueryChange: setQuery,
+    query, onQueryChange: handleQueryChange,
+    onCompanySelect: (c: string) => { setCompany(c); handleQueryChange('') },
+    suggestions, recentSearches,
     emirates, onEmiratesChange: setEmirates,
     jobCats, onJobCatsChange: setJobCats,
     jobTypes, onJobTypesChange: setJobTypes,
@@ -610,14 +683,59 @@ export default function JobBrowse({ hubSlug }: { hubSlug?: string }) {
                   ))}
                 </div>
               ) : jobs.length === 0 ? (
-                <div className="p-10 text-center">
+                <div className="p-8 text-center">
                   <p className="text-sm font-semibold text-black">No roles match these filters</p>
-                  <p className="mt-1 text-xs leading-5 text-gray-500">Try removing a filter or searching a broader skill, for example “developer” instead of a framework.</p>
-                  {hasFilters && (
-                    <button onClick={clearAll} className="mt-4 rounded-lg border px-3.5 py-2 text-xs font-semibold transition-colors hover:bg-[var(--accent-soft)]" style={{ borderColor: PINK_RING, color: PINK }}>
-                      Clear all filters
-                    </button>
+                  <p className="mt-1 text-xs leading-5 text-gray-500">
+                    Try a broader keyword, synonyms like <span className="font-medium">k8s</span> or <span className="font-medium">"react native"</span>, or remove a filter.
+                  </p>
+                  {debouncedQuery.trim().length >= 2 && (suggestions.roles.length > 0 || suggestions.companies.length > 0 || suggestions.skills.length > 0) && (
+                    <div className="mt-4">
+                      <p className="text-[11px] font-semibold uppercase tracking-wider text-gray-400 mb-2">Try instead</p>
+                      <div className="flex flex-wrap justify-center gap-1.5">
+                        {suggestions.roles.slice(0, 3).map(r => (
+                          <button
+                            key={`try-r-${r.value}`}
+                            onClick={() => handleQueryChange(r.value)}
+                            className="rounded-full border px-2.5 py-1 text-xs font-medium transition-colors hover:bg-[var(--accent-soft)]"
+                            style={{ borderColor: PINK_RING, color: PINK }}
+                          >
+                            {r.value}
+                          </button>
+                        ))}
+                        {suggestions.skills.slice(0, 3).map(s => (
+                          <button
+                            key={`try-s-${s}`}
+                            onClick={() => handleQueryChange(s)}
+                            className="rounded-full border border-gray-200 bg-white px-2.5 py-1 text-xs font-medium text-gray-700 hover:bg-gray-50"
+                          >
+                            {s}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
                   )}
+                  <div className="mt-4 flex flex-wrap justify-center gap-2">
+                    {hasFilters && debouncedQuery.trim() && (
+                      <button
+                        onClick={() => {
+                          setCompany(''); setEmirates(new Set()); setJobCats(new Set()); setJobTypes(new Set())
+                          setPosted(''); setSources(new Set()); setEasyApplyOnly(false); setRemoteOnly(false)
+                        }}
+                        className="rounded-lg border border-gray-200 bg-white px-3.5 py-2 text-xs font-semibold text-gray-700 hover:bg-gray-50"
+                      >
+                        Keep search, clear filters
+                      </button>
+                    )}
+                    {(hasFilters || debouncedQuery.trim()) && (
+                      <button
+                        onClick={clearAll}
+                        className="rounded-lg border px-3.5 py-2 text-xs font-semibold transition-colors hover:bg-[var(--accent-soft)]"
+                        style={{ borderColor: PINK_RING, color: PINK }}
+                      >
+                        Clear all filters
+                      </button>
+                    )}
+                  </div>
                 </div>
               ) : (
                 <>
@@ -629,6 +747,7 @@ export default function JobBrowse({ hubSlug }: { hubSlug?: string }) {
                         active={job.id === selectedId}
                         isSaved={savedIds.has(job.id)}
                         isApplied={appliedIds.has(job.id)}
+                        searchQuery={debouncedQuery}
                         onSave={saveJob}
                         onClick={handleJobClick}
                       />
@@ -692,6 +811,9 @@ export default function JobBrowse({ hubSlug }: { hubSlug?: string }) {
 // ── Shared prop type ──────────────────────────────────────────────────────────
 interface SharedFilterProps {
   query: string;             onQueryChange: (v: string) => void
+  onCompanySelect: (v: string) => void
+  suggestions: SearchSuggestions
+  recentSearches: string[]
   emirates: Set<Emirate>;    onEmiratesChange: (s: Set<Emirate>) => void
   jobCats: Set<JobCategory>; onJobCatsChange: (s: Set<JobCategory>) => void
   jobTypes: Set<string>;     onJobTypesChange: (s: Set<string>) => void
@@ -723,7 +845,7 @@ interface SavedSearchProps {
 // ── Filter bar (desktop) ──────────────────────────────────────────────────────
 function FilterBar(props: SharedFilterProps & SavedSearchProps & { onMobileOpen: () => void }) {
   const {
-    query, onQueryChange,
+    query, onQueryChange, onCompanySelect, suggestions, recentSearches,
     emirates, onEmiratesChange, jobCats, onJobCatsChange,
     jobTypes, onJobTypesChange,
     posted, onPostedChange,
@@ -739,6 +861,43 @@ function FilterBar(props: SharedFilterProps & SavedSearchProps & { onMobileOpen:
   } = props
 
   const [openPanel, setOpenPanel] = useState<PanelId | null>(null)
+  const [searchFocused, setSearchFocused] = useState(false)
+  const [highlightIdx, setHighlightIdx] = useState(-1)
+  const searchBoxRef = useRef<HTMLDivElement>(null)
+
+  const flatSuggestions = (() => {
+    const clean = query.trim()
+    if (clean.length < 2) {
+      return recentSearches.map(value => ({ kind: 'recent' as const, value, count: 0 }))
+    }
+    return [
+      ...suggestions.roles.map(r => ({ kind: 'role' as const, value: r.value, count: r.count })),
+      ...suggestions.companies.map(c => ({ kind: 'company' as const, value: c.value, count: c.count })),
+      ...suggestions.skills.map(s => ({ kind: 'skill' as const, value: s, count: 0 })),
+    ]
+  })()
+
+  useEffect(() => { setHighlightIdx(-1) }, [query, searchFocused])
+
+  useEffect(() => {
+    if (!searchFocused) return
+    const handleOutside = (e: MouseEvent) => {
+      if (searchBoxRef.current && !searchBoxRef.current.contains(e.target as Node)) {
+        setSearchFocused(false)
+      }
+    }
+    document.addEventListener('mousedown', handleOutside)
+    return () => document.removeEventListener('mousedown', handleOutside)
+  }, [searchFocused])
+
+  function applySuggestion(item: { kind: 'recent' | 'role' | 'company' | 'skill'; value: string }) {
+    if (item.kind === 'company') {
+      onCompanySelect(item.value)
+    } else {
+      onQueryChange(item.value)
+    }
+    setSearchFocused(false)
+  }
 
   useEffect(() => {
     if (!openPanel) return
@@ -762,16 +921,31 @@ function FilterBar(props: SharedFilterProps & SavedSearchProps & { onMobileOpen:
       {/* ── Search row ───────────────────────────────────────────── */}
       <div className="mx-auto flex w-full max-w-7xl items-center gap-2.5 px-4 pt-3.5 pb-3 sm:px-6 lg:px-8">
 
-        {/* Search input */}
-        <div className="relative flex-1 md:mx-auto md:max-w-[560px]">
+        {/* Search input with live autocomplete & recent searches */}
+        <div ref={searchBoxRef} className="relative flex-1 md:mx-auto md:max-w-[560px]">
           <Search className="pointer-events-none absolute left-3.5 top-1/2 h-[14px] w-[14px] -translate-y-1/2 text-gray-500" />
           <input
             type="text"
             value={query}
-            onChange={e => onQueryChange(e.target.value)}
-            placeholder="Search roles, skills, companies…"
+            onChange={e => { onQueryChange(e.target.value); setSearchFocused(true) }}
+            onKeyDown={e => {
+              if (e.key === 'Escape') { setSearchFocused(false); return }
+              if (!searchFocused || flatSuggestions.length === 0) return
+              if (e.key === 'ArrowDown') {
+                e.preventDefault()
+                setHighlightIdx(i => (i + 1) % flatSuggestions.length)
+              } else if (e.key === 'ArrowUp') {
+                e.preventDefault()
+                setHighlightIdx(i => (i <= 0 ? flatSuggestions.length - 1 : i - 1))
+              } else if (e.key === 'Enter' && highlightIdx >= 0) {
+                e.preventDefault()
+                applySuggestion(flatSuggestions[highlightIdx])
+              }
+            }}
+            placeholder='Search roles, skills, companies… (e.g. "react native", k8s, -intern)'
             className="h-[38px] w-full rounded-full border border-gray-200 bg-gray-50 pl-9 pr-9 text-[13.5px] text-gray-900 placeholder:text-gray-500 transition-all outline-none focus:bg-white focus:border-gray-300"
             onFocus={e => {
+              setSearchFocused(true)
               e.currentTarget.style.borderColor = PINK
               e.currentTarget.style.boxShadow = `0 0 0 3px color-mix(in srgb, var(--accent) 10%, transparent)`
               e.currentTarget.style.background = 'var(--surface)'
@@ -785,10 +959,42 @@ function FilterBar(props: SharedFilterProps & SavedSearchProps & { onMobileOpen:
           {query && (
             <button
               onClick={() => onQueryChange('')}
+              aria-label="Clear search"
               className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full p-0.5 text-gray-500 transition-colors hover:bg-gray-200 hover:text-gray-600"
             >
               <X className="h-3.5 w-3.5" />
             </button>
+          )}
+          {searchFocused && flatSuggestions.length > 0 && (
+            <div className="absolute left-0 right-0 top-[calc(100%+6px)] z-50 overflow-hidden rounded-xl border border-gray-200 bg-white shadow-lg">
+              <div className="max-h-72 overflow-y-auto py-1">
+                {query.trim().length < 2 && (
+                  <p className="px-3.5 py-1 text-[10.5px] font-bold uppercase tracking-wider text-gray-400">Recent searches</p>
+                )}
+                {flatSuggestions.map((item, idx) => {
+                  const activeItem = idx === highlightIdx
+                  return (
+                    <button
+                      key={`${item.kind}-${item.value}`}
+                      type="button"
+                      onMouseDown={e => { e.preventDefault(); applySuggestion(item) }}
+                      className={`flex w-full items-center justify-between gap-2 px-3.5 py-2 text-left text-[13px] transition-colors ${activeItem ? 'bg-[var(--accent-soft)]' : 'hover:bg-gray-50'}`}
+                    >
+                      <span className="truncate font-medium text-gray-800">{item.value}</span>
+                      <span className="shrink-0 text-[11px] text-gray-400">
+                        {item.kind === 'recent' ? 'Recent'
+                          : item.kind === 'company' ? `Company · ${item.count}`
+                          : item.kind === 'role' ? `Role · ${item.count}`
+                          : 'Skill'}
+                      </span>
+                    </button>
+                  )
+                })}
+              </div>
+              <div className="border-t border-gray-100 bg-gray-50/70 px-3.5 py-1.5 text-[11px] text-gray-500">
+                Tip: supports <span className="font-medium">"exact phrases"</span>, <span className="font-medium">OR</span>, <span className="font-medium">-exclude</span>, and typo matching
+              </div>
+            </div>
           )}
         </div>
 
@@ -1581,9 +1787,9 @@ function DetailPanel({ job, onSave, isSaved, isApplied, onApply }: {
 
 // ── JobListItem — memoized so filter changes don't re-render unchanged cards ──
 const JobListItem = memo(function JobListItem({
-  job, active, isSaved, isApplied, onSave, onClick,
+  job, active, isSaved, isApplied, searchQuery = '', onSave, onClick,
 }: {
-  job: Job; active: boolean; isSaved: boolean; isApplied?: boolean
+  job: Job; active: boolean; isSaved: boolean; isApplied?: boolean; searchQuery?: string
   onSave: (id: number, e: React.MouseEvent) => void
   onClick: (j: Job) => void
 }) {
@@ -1617,7 +1823,7 @@ const JobListItem = memo(function JobListItem({
       <div className="flex items-center gap-2 mb-2">
         <CompanyLogo logoUrl={job.companyLogoUrl} companyName={job.companyName} size="sm" className="shrink-0" />
         <span className="text-xs font-semibold truncate" style={{ color: active ? PINK : 'var(--text-body)' }}>
-          {job.companyName}
+          <HighlightText text={job.companyName} query={searchQuery} />
         </span>
         {isNew && (
           <span className="shrink-0 rounded px-1.5 py-px text-[11px] font-bold uppercase tracking-wider text-white" style={{ background: PINK_FILL }}>New</span>
@@ -1634,7 +1840,9 @@ const JobListItem = memo(function JobListItem({
             : <Bookmark size={13} className="text-gray-300" />}
         </button>
       </div>
-      <p className="font-bold text-sm text-black leading-snug mb-2.5">{job.title}</p>
+      <p className="font-bold text-sm text-black leading-snug mb-2.5">
+        <HighlightText text={job.title} query={searchQuery} />
+      </p>
       <div className="flex items-center justify-between gap-2">
         <span className="text-xs text-gray-500 truncate">
           {skills.length ? skills.join(', ') : (locationLabel(job.locationUae) || 'UAE')}
