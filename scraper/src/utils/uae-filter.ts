@@ -7,7 +7,7 @@ export const IT_TITLE_RE =
   /\b(engineer|developer|devops|sre|data|software|cloud|security|cyber|qa|test|analyst|architect|network|system|sysadmin|infrastructure|full.?stack|back.?end|front.?end|mobile|machine learning|ml|ai|ux|ui|database|dba|scrum|technical|programmer|it|digital|erp|sap|platform|product manager|site reliability)\b/i
 
 const EXCLUDED_NON_IT_RE =
-  /\b(cabin crew|flight attendant|first officer|receptionist|branch manager|relationship manager|personal banking|wealth management|tell(?:er|ers)|call center|contact centre|customer service|external audit|internal audit|housekeeping|concierge|crane|forklift|electrician|plumber|welder|civil|mechanical|electrical|hvac|quantity surveyor|structural|geotechnical)\b/i
+  /\b(cabin crew|flight attendant|first officer|receptionist|branch manager|relationship manager|personal banking|wealth management|tell(?:er|ers)|call center|contact centre|customer service|external audit|internal audit|housekeeping|concierge|crane|forklift|electrician|plumber|welder|civil|mechanical|electrical|hvac|quantity surveyor|structural|geotechnical|aircraft|fleet engineer|line maintenance|base maintenance|corporate security officer|physical security|security guard|commercial steel|test fit|design data center)\b/i
 
 const STRICT_IT_OVERRIDE_RE =
   /\b(software|developer|devops|cloud|data engineer|cybersecurity|systems? engineer|network engineer|full.?stack|back.?end|front.?end|sre|it|ict|information technology|sap|erp|ai|machine learning)\b/i
