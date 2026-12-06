@@ -19,13 +19,19 @@ const sizeMap = {
  * caching proxy (/api/v1/logos/{domain}) so the browser never hammers
  * img.logo.dev on every reload.
  */
-function normalizeLogoSrc(raw?: string | null): string | null {
+function normalizeLogoSrc(raw?: string | null, companyName?: string | null): string | null {
   if (!raw) return null
+  let base: string
   const logoDevMatch = /^https?:\/\/img\.logo\.dev\/([a-z0-9.-]+\.[a-z]{2,})/i.exec(raw)
-  if (logoDevMatch) return `/api/v1/logos/${logoDevMatch[1].toLowerCase()}`
-  const gFaviconMatch = /^https?:\/\/www\.google\.com\/s2\/favicons\?[^#]*domain=([a-z0-9.-]+\.[a-z]{2,})/i.exec(raw)
-  if (gFaviconMatch) return `/api/v1/logos/${gFaviconMatch[1].toLowerCase()}`
-  return raw
+  if (logoDevMatch) base = `/api/v1/logos/${logoDevMatch[1].toLowerCase()}`
+  else {
+    const gFaviconMatch = /^https?:\/\/www\.google\.com\/s2\/favicons\?[^#]*domain=([a-z0-9.-]+\.[a-z]{2,})/i.exec(raw)
+    if (gFaviconMatch) base = `/api/v1/logos/${gFaviconMatch[1].toLowerCase()}`
+    else if (raw.startsWith('/api/v1/logos/')) base = raw.split('?')[0]
+    else return raw
+  }
+  const cleanName = companyName?.trim()
+  return cleanName ? `${base}?name=${encodeURIComponent(cleanName)}` : base
 }
 
 /**
@@ -33,7 +39,7 @@ function normalizeLogoSrc(raw?: string | null): string | null {
  * falls back to a stylised initials avatar when the image 404s or no URL is provided.
  */
 export function CompanyLogo({ logoUrl, companyName, size = 'md', className = '' }: CompanyLogoProps) {
-  const src = normalizeLogoSrc(logoUrl)
+  const src = normalizeLogoSrc(logoUrl, companyName)
   const [error, setError] = useState(false)
 
   useEffect(() => {
