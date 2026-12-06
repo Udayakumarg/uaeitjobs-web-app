@@ -943,9 +943,13 @@ function FilterBar(props: SharedFilterProps & SavedSearchProps & { onMobileOpen:
               } else if (e.key === 'ArrowUp') {
                 e.preventDefault()
                 setHighlightIdx(i => (i <= 0 ? flatSuggestions.length - 1 : i - 1))
-              } else if (e.key === 'Enter' && highlightIdx >= 0) {
-                e.preventDefault()
-                applySuggestion(flatSuggestions[highlightIdx])
+              } else if (e.key === 'Enter') {
+                if (highlightIdx >= 0) {
+                  e.preventDefault()
+                  applySuggestion(flatSuggestions[highlightIdx])
+                } else {
+                  setSearchFocused(false)
+                }
               }
             }}
             placeholder='Search roles, skills, companies… (e.g. "QA Engineer", k8s, Careem)'
@@ -1171,14 +1175,15 @@ function FilterBar(props: SharedFilterProps & SavedSearchProps & { onMobileOpen:
             </FilterDropdown>
           )}
 
-          <button
-            onClick={onClearAll}
-            disabled={!hasFilters}
-            className="ml-0.5 shrink-0 inline-flex h-[30px] items-center gap-1 rounded-full px-3 font-sans text-[11.5px] font-medium transition-all disabled:cursor-not-allowed disabled:text-gray-300 text-gray-500 hover:enabled:text-rose-500 hover:enabled:bg-rose-50"
-          >
-            <X size={10} strokeWidth={2.5} />
-            Clear
-          </button>
+          {hasFilters && (
+            <button
+              onClick={onClearAll}
+              className="ml-0.5 shrink-0 inline-flex h-[30px] items-center gap-1 rounded-full px-3 font-sans text-[11.5px] font-medium text-slate-500 transition-all hover:bg-rose-50 hover:text-rose-600"
+            >
+              <X size={10} strokeWidth={2.5} />
+              Clear
+            </button>
+          )}
         </div>
       </div>
 
@@ -1810,7 +1815,10 @@ const JobListItem = memo(function JobListItem({
   const isNew        = /^(just now|\d+ min ago|\d+h ago|1d ago)$/.test(postedAgo)
   const skills       = parseSkills(job.skills).slice(0, 3)
   const emirateLabel = EMIRATES.find(e => e.value === job.emirate)?.label
-  const metaFallback = [emirateLabel, job.experienceLevel ? experienceLabel(job.experienceLevel) : null].filter(Boolean).join(' · ')
+  const metaFallback = [
+    skills.length > 0 ? emirateLabel : null,
+    job.experienceLevel ? experienceLabel(job.experienceLevel) : null,
+  ].filter(Boolean).join(' · ')
   const isLinkedIn   = !!(job.linkedinUrl || job.applyUrl?.toLowerCase().includes('linkedin.com'))
 
   return (

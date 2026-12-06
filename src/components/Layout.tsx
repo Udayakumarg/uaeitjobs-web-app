@@ -294,8 +294,8 @@ export function Layout() {
       {/* ───── Footer ───────────────────────────────────────────── */}
       <footer className="mt-auto border-t border-slate-200 bg-[var(--surface-2)]">
         <Container className="py-14">
-          <div className="grid gap-10 md:grid-cols-2 lg:grid-cols-[1.6fr_1fr_1fr_1fr_1fr]">
-            <div>
+          <div className="grid grid-cols-1 gap-10 sm:grid-cols-2 lg:grid-cols-12">
+            <div className="sm:col-span-2 lg:col-span-4">
               <Link to="/" className="inline-flex items-center" aria-label="uaeitjobs home">
                 <img
                   src="/logo-full.png"
@@ -315,7 +315,7 @@ export function Layout() {
               </div>
             </div>
 
-            <div>
+            <div className="lg:col-span-2">
               <p className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-500">
                 By Emirate
               </p>
@@ -330,7 +330,7 @@ export function Layout() {
               </ul>
             </div>
 
-            <div>
+            <div className="lg:col-span-2">
               <p className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-500">
                 By Tech Stack
               </p>
@@ -350,7 +350,7 @@ export function Layout() {
               </ul>
             </div>
 
-            <div>
+            <div className="lg:col-span-2">
               <p className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-500">
                 For candidates
               </p>
@@ -388,7 +388,7 @@ export function Layout() {
               </ul>
             </div>
 
-            <div>
+            <div className="lg:col-span-2">
               <p className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-500">
                 Employers &amp; Company
               </p>

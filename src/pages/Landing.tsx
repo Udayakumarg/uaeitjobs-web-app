@@ -107,9 +107,9 @@ export default function Landing() {
   })
 
   useEffect(() => {
-    jobsApi.stats().then(({ data }) => setStats(data)).catch(() => undefined)
-    jobsApi.list({ page: 0, size: 6 }).then(({ data }) => setFeatured(data.content)).catch(() => undefined)
-    jobsApi.publishers().then(({ data }) => setSources(data.filter(p => p.count > 0))).catch(() => undefined)
+    jobsApi.stats().then(({ data }) => { if (data && typeof data === 'object' && 'totalJobs' in data) setStats(data) }).catch(() => undefined)
+    jobsApi.filterMulti({ page: 0, size: 6, sort: 'newest' }).then(({ data }) => { if (Array.isArray(data?.content)) setFeatured(data.content) }).catch(() => undefined)
+    jobsApi.publishers().then(({ data }) => { if (Array.isArray(data)) setSources(data.filter(p => p.count > 0)) }).catch(() => undefined)
   }, [])
 
   const handleHeroSearch = (event: FormEvent) => {
@@ -152,7 +152,7 @@ export default function Landing() {
                   <input
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}
-                    placeholder="Role, skill, or company (e.g. DevOps, QA Engineer, Careem)"
+                    placeholder="Role, skill, or company (e.g. DevOps, QA)"
                     className="w-full bg-transparent py-2.5 text-sm font-medium text-slate-900 placeholder:text-slate-400 focus:outline-none"
                   />
                 </div>
