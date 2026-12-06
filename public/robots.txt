@@ -3,8 +3,13 @@ User-agent: *
 Allow: /
 Disallow: /hr/
 Disallow: /seeker/
+Disallow: /admin/
+Disallow: /account
 Disallow: /login
 Disallow: /register
+Disallow: /forgot-password
+Disallow: /reset-password
+Disallow: /verify-email
 Disallow: /access-denied
 
-Sitemap: https://www.uaeitjobs.com/api/v1/seo/sitemap.xml
+Sitemap: https://www.uaeitjobs.com/sitemap.xml

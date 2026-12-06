@@ -39,12 +39,23 @@ const PINK_FILL_HOV = 'var(--accent-fill-hover)'
 
 // ── Static data ───────────────────────────────────────────────────────────────
 const CATEGORIES = [
-  { icon: Code2,       label: 'Software Engineering', sub: 'Java · Node · Python · Go',  query: 'engineer'       },
-  { icon: Cloud,       label: 'Cloud & DevOps',       sub: 'AWS · Azure · Kubernetes',   query: 'cloud'          },
-  { icon: Database,    label: 'Data & AI',             sub: 'ML · Analytics · BI',        query: 'data'           },
-  { icon: Shield,      label: 'Cybersecurity',         sub: 'SOC · GRC · AppSec',         query: 'security'       },
-  { icon: LayoutGrid,  label: 'Product & Design',      sub: 'PM · UX · UI',               query: 'product'        },
-  { icon: BarChart3,   label: 'IT & Infrastructure',   sub: 'SysAdmin · Networks',        query: 'infrastructure' },
+  { icon: Code2,       label: 'Software Engineering', sub: 'Java · Node · Python · Go',  to: '/jobs/backend'        },
+  { icon: Cloud,       label: 'Cloud & DevOps',       sub: 'AWS · Azure · Kubernetes',   to: '/jobs/devops'         },
+  { icon: Database,    label: 'Data & AI',             sub: 'ML · Analytics · BI',        to: '/jobs/data-ml'        },
+  { icon: Shield,      label: 'Cybersecurity',         sub: 'SOC · GRC · AppSec',         to: '/jobs/security'       },
+  { icon: LayoutGrid,  label: 'Product & Design',      sub: 'PM · UX · UI',               to: '/jobs/product-design' },
+  { icon: BarChart3,   label: 'IT & Infrastructure',   sub: 'SysAdmin · Networks',        to: '/jobs/it-support'     },
+]
+
+const LOCATION_HUBS = [
+  { label: 'Dubai IT Jobs',          to: '/jobs/dubai'          },
+  { label: 'Abu Dhabi IT Jobs',      to: '/jobs/abu-dhabi'      },
+  { label: 'Sharjah IT Jobs',        to: '/jobs/sharjah'        },
+  { label: 'Remote UAE IT Jobs',     to: '/jobs/remote-uae'     },
+  { label: 'DevOps in Dubai',        to: '/jobs/devops-dubai'   },
+  { label: 'Backend in Dubai',       to: '/jobs/backend-dubai'  },
+  { label: 'Data & AI in Dubai',     to: '/jobs/data-ml-dubai'  },
+  { label: 'UAE Hiring Companies',   to: '/companies'           },
 ]
 
 const HOW_IT_WORKS_SEEKER = [
@@ -305,10 +316,10 @@ export default function Landing() {
           </div>
 
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {CATEGORIES.map(({ icon: Icon, label, sub, query }) => (
+            {CATEGORIES.map(({ icon: Icon, label, sub, to }) => (
               <Link
                 key={label}
-                to={`/jobs?q=${encodeURIComponent(query)}`}
+                to={to}
                 className="group flex items-center gap-4 rounded-lg border border-[var(--border)] bg-white p-5 transition-colors hover:border-[var(--accent-ring)]"
                 style={{}}
                 onMouseEnter={e => ((e.currentTarget as HTMLAnchorElement).style.borderColor = PINK_RING)}
@@ -329,6 +340,19 @@ export default function Landing() {
                   className="shrink-0 text-gray-300 transition group-hover:translate-x-0.5"
                   style={{}}
                 />
+              </Link>
+            ))}
+          </div>
+
+          <div className="mt-6 flex flex-wrap items-center gap-2">
+            <span className="text-xs font-semibold uppercase tracking-wider text-gray-500 mr-1">By location &amp; focus:</span>
+            {LOCATION_HUBS.map(({ label, to }) => (
+              <Link
+                key={to}
+                to={to}
+                className="rounded-full border border-[var(--border)] bg-white px-3 py-1 text-xs font-medium text-slate-700 transition hover:border-[var(--accent-ring)] hover:text-pink-700"
+              >
+                {label}
               </Link>
             ))}
           </div>

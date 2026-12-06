@@ -31,7 +31,20 @@ import { errorMessage, jobsApi, seekerAiApi, seekerApi } from '../../services/ap
 import { useAuthStore } from '../../store/authStore'
 import type { Job } from '../../types'
 import { experienceLabel, isThinDescription, labelize, locationLabel, money, parseSkills, relativeTime } from '../../utils/format'
+import { findCategoryHub, findEmirateHub } from '../../utils/seoHubs'
 import { isSafeUrl } from '../../utils/url'
+
+function buildMetaDescription(job: Job): string {
+  const raw = (job.descriptionHtml || job.description || '')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/•/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+  if (!raw) return `${job.title} at ${job.companyName} in ${job.locationUae || 'UAE'}.`
+  if (raw.length <= 155) return raw
+  const cut = raw.lastIndexOf(' ', 154)
+  return `${raw.slice(0, cut > 75 ? cut : 154).trimEnd()}…`
+}
 
 function buildJobPostingJsonLd(job: Job): Record<string, unknown> {
   const emirateAddress: Record<string, string> = {
@@ -40,25 +53,66 @@ function buildJobPostingJsonLd(job: Job): Record<string, unknown> {
   }
   const employmentMap: Record<string, string> = {
     full_time: 'FULL_TIME', part_time: 'PART_TIME', contract: 'CONTRACTOR',
-    internship: 'INTERN', temporary: 'TEMPORARY',
+    freelance: 'CONTRACTOR', internship: 'INTERN', temporary: 'TEMPORARY',
   }
   const locality = job.emirate ? emirateAddress[job.emirate] : job.locationUae || 'United Arab Emirates'
+  const isExternal = !!(job.applyUrl || job.linkedinUrl)
+  const descriptionHtml = job.descriptionHtml?.trim()
+    ? job.descriptionHtml
+    : `<p>${(job.description ?? '').replace(/</g, '&lt;')}</p>${job.requirements ? `<h3>Requirements</h3><p>${job.requirements.replace(/</g, '&lt;')}</p>` : ''}`
+
+  const hiringOrg: Record<string, unknown> = {
+    '@type': 'Organization',
+    name: job.companyName,
+  }
+  if (job.companyLogoUrl) hiringOrg.logo = job.companyLogoUrl
+
+  const address: Record<string, unknown> = {
+    '@type': 'PostalAddress',
+    addressLocality: locality,
+    addressCountry: 'AE',
+  }
+  if (job.emirate && emirateAddress[job.emirate]) {
+    address.addressRegion = emirateAddress[job.emirate]
+  }
+
   const payload: Record<string, unknown> = {
     '@context': 'https://schema.org/', '@type': 'JobPosting',
     title: job.title,
-    description: `<p>${(job.description ?? '').replace(/</g, '&lt;')}</p>${job.requirements ? `<h3>Requirements</h3><p>${job.requirements.replace(/</g, '&lt;')}</p>` : ''}`,
+    description: descriptionHtml,
     datePosted: job.postedAt ?? job.createdAt, validThrough: job.expiresAt,
     employmentType: job.jobType ? employmentMap[job.jobType] ?? job.jobType.toUpperCase() : undefined,
-    directApply: true,
-    hiringOrganization: { '@type': 'Organization', name: job.companyName, sameAs: 'https://www.uaeitjobs.com' },
-    jobLocation: { '@type': 'Place', address: { '@type': 'PostalAddress', addressLocality: locality, addressCountry: 'AE' } },
+    directApply: !isExternal,
+    hiringOrganization: hiringOrg,
+    jobLocation: { '@type': 'Place', address },
     identifier: { '@type': 'PropertyValue', name: 'UAEITJOBS', value: String(job.id) },
+    url: `https://www.uaeitjobs.com/jobs/${job.id}`,
   }
   if (job.remoteUae) { payload.jobLocationType = 'TELECOMMUTE'; payload.applicantLocationRequirements = { '@type': 'Country', name: 'United Arab Emirates' } }
   if (job.salaryMin || job.salaryMax) {
     payload.baseSalary = { '@type': 'MonetaryAmount', currency: job.salaryCurrency || 'AED', value: { '@type': 'QuantitativeValue', minValue: job.salaryMin ?? undefined, maxValue: job.salaryMax ?? undefined, unitText: 'MONTH' } }
   }
   return payload
+}
+
+function buildJobBreadcrumbJsonLd(job: Job): Record<string, unknown> {
+  const emirateHub = findEmirateHub(job.emirate)
+  const categoryHub = findCategoryHub(job.jobCategory)
+  const items: Array<Record<string, unknown>> = [
+    { '@type': 'ListItem', position: 1, name: 'Home', item: 'https://www.uaeitjobs.com/' },
+    { '@type': 'ListItem', position: 2, name: 'UAE IT Jobs', item: 'https://www.uaeitjobs.com/jobs' },
+  ]
+  if (emirateHub) {
+    items.push({ '@type': 'ListItem', position: items.length + 1, name: emirateHub.label, item: `https://www.uaeitjobs.com/jobs/${emirateHub.slug}` })
+  } else if (categoryHub) {
+    items.push({ '@type': 'ListItem', position: items.length + 1, name: categoryHub.label, item: `https://www.uaeitjobs.com/jobs/${categoryHub.slug}` })
+  }
+  items.push({ '@type': 'ListItem', position: items.length + 1, name: job.title, item: `https://www.uaeitjobs.com/jobs/${job.id}` })
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: items,
+  }
 }
 
 export default function JobDetail() {
@@ -77,7 +131,13 @@ export default function JobDetail() {
 
   useDocumentMeta(
     job
-      ? { title: `${job.title} at ${job.companyName}`, description: (job.description ?? '').slice(0, 160) || `${job.title} at ${job.companyName} in ${job.locationUae || 'UAE'}.`, canonical: `https://www.uaeitjobs.com/jobs/${job.id}`, jsonLd: buildJobPostingJsonLd(job) }
+      ? {
+          title: `${job.title} at ${job.companyName}`,
+          description: buildMetaDescription(job),
+          image: job.companyLogoUrl || undefined,
+          canonical: `https://www.uaeitjobs.com/jobs/${job.id}`,
+          jsonLd: [buildJobPostingJsonLd(job), buildJobBreadcrumbJsonLd(job)],
+        }
       : { title: 'Job detail', description: 'Loading…' }
   )
 
@@ -415,14 +475,50 @@ export default function JobDetail() {
           })()}
         </div>
 
-        {/* More from this company */}
-        <div className="mt-12 border-t border-slate-200 pt-8 text-sm text-slate-500">
-          <Link
-            to={`/jobs?company=${encodeURIComponent(job.companyName ?? '')}`}
-            className="font-semibold text-pink-700 hover:text-pink-800"
-          >
-            See all roles from {job.companyName} →
-          </Link>
+        {/* More from this company & related UAE IT hubs */}
+        <div className="mt-12 space-y-4 border-t border-slate-200 pt-8 text-sm text-slate-500">
+          <div>
+            <Link
+              to={`/jobs?company=${encodeURIComponent(job.companyName ?? '')}`}
+              className="font-semibold text-pink-700 hover:text-pink-800"
+            >
+              See all roles from {job.companyName} →
+            </Link>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {(() => {
+              const eHub = findEmirateHub(job.emirate)
+              const cHub = findCategoryHub(job.jobCategory)
+              return (
+                <>
+                  {eHub && (
+                    <Link
+                      to={`/jobs/${eHub.slug}`}
+                      className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-medium text-slate-700 hover:border-pink-200 hover:text-pink-700"
+                    >
+                      {eHub.title}
+                    </Link>
+                  )}
+                  {cHub && (
+                    <Link
+                      to={`/jobs/${cHub.slug}`}
+                      className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-medium text-slate-700 hover:border-pink-200 hover:text-pink-700"
+                    >
+                      {cHub.title}
+                    </Link>
+                  )}
+                  {job.remoteUae && (
+                    <Link
+                      to="/jobs/remote-uae"
+                      className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-medium text-slate-700 hover:border-pink-200 hover:text-pink-700"
+                    >
+                      Remote IT Jobs in UAE
+                    </Link>
+                  )}
+                </>
+              )
+            })()}
+          </div>
         </div>
       </div>
 

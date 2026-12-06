@@ -8,6 +8,7 @@ import { PasswordInput } from '../../components/PasswordInput'
 import { PasswordStrength, passwordMeetsAllRules } from '../../components/PasswordStrength'
 import { useToastStore } from '../../components/Toast'
 import { Button, Card, Field, Input, Select } from '../../components/ui'
+import { useDocumentMeta } from '../../hooks/useDocumentMeta'
 import { authApi, errorMessage, fieldErrors } from '../../services/api'
 import type { UserType } from '../../types'
 
@@ -69,6 +70,7 @@ const PERKS = [
 ]
 
 export default function Register() {
+  useDocumentMeta({ title: 'Create account', robots: 'noindex, nofollow' })
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
   const initialType = searchParams.get('type') === 'hr' ? 'hr' : 'job_seeker'

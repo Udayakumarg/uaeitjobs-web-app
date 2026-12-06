@@ -7,6 +7,7 @@ import { z } from 'zod'
 import { PasswordInput } from '../../components/PasswordInput'
 import { useToastStore } from '../../components/Toast'
 import { Button, Card, Field, Input } from '../../components/ui'
+import { useDocumentMeta } from '../../hooks/useDocumentMeta'
 import { authApi, errorMessage, fieldErrors, statusCode } from '../../services/api'
 import { useAuthStore } from '../../store/authStore'
 
@@ -19,6 +20,7 @@ const schema = z.object({
 type FormValues = z.infer<typeof schema>
 
 export default function Login() {
+  useDocumentMeta({ title: 'Sign in', robots: 'noindex, nofollow' })
   const navigate = useNavigate()
   const location = useLocation()
   const { user, setSession } = useAuthStore()

@@ -11,12 +11,15 @@ export interface DocumentMeta {
   canonical?: string
   /** Override automatic " · UAEITJOBS" suffix. */
   raw?: boolean
+  /** Override <meta name="robots"> (e.g. "noindex, nofollow" on private/auth routes). */
+  robots?: string
   /** Optional structured data (JSON-LD). Pass any schema.org object. */
   jsonLd?: Record<string, unknown> | Array<Record<string, unknown>>
 }
 
 const SUFFIX = ' · UAEITJOBS'
 const DEFAULT_IMAGE = 'https://www.uaeitjobs.com/logo-full.png'
+const DEFAULT_ROBOTS = 'index, follow, max-image-preview:large, max-snippet:-1'
 const JSON_LD_TAG_ID = 'page-jsonld'
 
 function setMetaTag(attr: 'name' | 'property', key: string, value: string | undefined) {
@@ -75,6 +78,7 @@ export function useDocumentMeta(meta: DocumentMeta) {
     document.title = fullTitle
 
     setMetaTag('name', 'description', meta.description)
+    setMetaTag('name', 'robots', meta.robots ?? DEFAULT_ROBOTS)
     setMetaTag('property', 'og:title', fullTitle)
     setMetaTag('property', 'og:description', meta.description)
     setMetaTag('property', 'og:type', 'website')
@@ -98,6 +102,7 @@ export function useDocumentMeta(meta: DocumentMeta) {
     meta.image,
     meta.canonical,
     meta.raw,
+    meta.robots,
     jsonLdKey,
   ])
 }

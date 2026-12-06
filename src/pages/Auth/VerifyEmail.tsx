@@ -2,9 +2,11 @@ import { CheckCircle2, XCircle } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { Button, Card } from '../../components/ui'
+import { useDocumentMeta } from '../../hooks/useDocumentMeta'
 import { authApi, errorMessage } from '../../services/api'
 
 export default function VerifyEmail() {
+  useDocumentMeta({ title: 'Verify email', robots: 'noindex, nofollow' })
   const [params] = useSearchParams()
   const [state, setState] = useState<'loading' | 'success' | 'error'>('loading')
   const [message, setMessage] = useState('')

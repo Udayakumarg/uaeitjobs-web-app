@@ -4,6 +4,7 @@ import { ErrorBoundary } from './components/ErrorBoundary'
 import { Layout } from './components/Layout'
 import Loading from './components/Loading'
 import { ProtectedRoute } from './components/ProtectedRoute'
+import { SEO_HUBS } from './utils/seoHubs'
 
 const AccessDenied = lazy(() => import('./pages/AccessDenied'))
 const Login = lazy(() => import('./pages/Auth/Login'))
@@ -44,6 +45,13 @@ export default function App() {
             <Route element={<Layout />}>
               <Route index element={<Landing />} />
               <Route path="jobs" element={<JobBrowse />} />
+              {SEO_HUBS.map((hub) => (
+                <Route
+                  key={hub.slug}
+                  path={`jobs/${hub.slug}`}
+                  element={<JobBrowse hubSlug={hub.slug} />}
+                />
+              ))}
               <Route path="jobs/:id" element={<JobDetail />} />
               <Route path="search" element={<JobBrowse />} />
               <Route path="login" element={<Login />} />

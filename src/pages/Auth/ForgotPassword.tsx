@@ -5,6 +5,7 @@ import { useForm } from 'react-hook-form'
 import { Link } from 'react-router-dom'
 import { z } from 'zod'
 import { Button, Card, Field, Input } from '../../components/ui'
+import { useDocumentMeta } from '../../hooks/useDocumentMeta'
 import { authApi, errorMessage } from '../../services/api'
 
 const schema = z.object({
@@ -14,6 +15,7 @@ const schema = z.object({
 type FormValues = z.infer<typeof schema>
 
 export default function ForgotPassword() {
+  useDocumentMeta({ title: 'Forgot password', robots: 'noindex, nofollow' })
   const [sent, setSent] = useState(false)
   const [serverError, setServerError] = useState('')
 

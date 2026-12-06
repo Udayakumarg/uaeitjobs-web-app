@@ -219,6 +219,26 @@ export function Layout() {
                   </Link>
                 </li>
                 <li>
+                  <Link to="/jobs/dubai" className="text-slate-700 hover:text-pink-700">
+                    IT jobs in Dubai
+                  </Link>
+                </li>
+                <li>
+                  <Link to="/jobs/abu-dhabi" className="text-slate-700 hover:text-pink-700">
+                    IT jobs in Abu Dhabi
+                  </Link>
+                </li>
+                <li>
+                  <Link to="/jobs/remote-uae" className="text-slate-700 hover:text-pink-700">
+                    Remote UAE jobs
+                  </Link>
+                </li>
+                <li>
+                  <Link to="/companies" className="text-slate-700 hover:text-pink-700">
+                    Hiring companies
+                  </Link>
+                </li>
+                <li>
                   <Link to="/register" className="text-slate-700 hover:text-pink-700">
                     Create profile
                   </Link>

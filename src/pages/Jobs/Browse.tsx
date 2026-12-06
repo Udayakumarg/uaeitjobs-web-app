@@ -22,6 +22,7 @@ import { CompanyLogo } from '../../components/CompanyLogo'
 import { FullPostingNotice } from '../../components/FullPostingNotice'
 import { useDocumentMeta } from '../../hooks/useDocumentMeta'
 import { errorMessage, jobsApi, seekerApi, type FilterMultiParams, type SavedSearch } from '../../services/api'
+import { findSeoHub } from '../../utils/seoHubs'
 
 // ── Publisher type ────────────────────────────────────────────────────────────
 type Publisher = { key: string; label: string; count: number }
@@ -107,20 +108,15 @@ function postedAfterMs(k: string): number {
 }
 
 // ── Main component ────────────────────────────────────────────────────────────
-export default function JobBrowse() {
-  useDocumentMeta({
-    title: 'Browse UAE IT roles',
-    description: 'UAE IT and technology jobs — filter by stack, emirate, salary and more.',
-    // Filters live in the query string; without this every filter combination was its own canonical URL.
-    canonical: 'https://www.uaeitjobs.com/jobs',
-  })
+export default function JobBrowse({ hubSlug }: { hubSlug?: string }) {
+  const activeHub = findSeoHub(hubSlug)
 
   const navigate = useNavigate()
   const { user }  = useAuthStore()
   const toast     = useToastStore((s) => s.add)
   const [searchParams, setSearchParams] = useSearchParams()
 
-  // filter state — initialised from URL so bookmarks and shared links restore the full view
+  // filter state — initialised from SEO hub defaults or URL query params
   const [query,           setQuery]          = useState(() => searchParams.get('q') ?? '')
   // The fetch effect below uses this, not `query` directly — otherwise every
   // keystroke fired its own request against a backend limited to 10 req/min,
@@ -133,8 +129,16 @@ export default function JobBrowse() {
     return () => window.clearTimeout(id)
   }, [query])
   const [company,         setCompany]        = useState(() => searchParams.get('company') ?? '')
-  const [emirates,        setEmirates]       = useState<Set<Emirate>>(() => new Set(searchParams.getAll('emirate') as Emirate[]))
-  const [jobCats,         setJobCats]        = useState<Set<JobCategory>>(() => new Set(searchParams.getAll('category') as JobCategory[]))
+  const [emirates,        setEmirates]       = useState<Set<Emirate>>(() => {
+    const fromUrl = searchParams.getAll('emirate') as Emirate[]
+    if (fromUrl.length > 0) return new Set(fromUrl)
+    return activeHub?.emirate ? new Set([activeHub.emirate]) : new Set()
+  })
+  const [jobCats,         setJobCats]        = useState<Set<JobCategory>>(() => {
+    const fromUrl = searchParams.getAll('category') as JobCategory[]
+    if (fromUrl.length > 0) return new Set(fromUrl)
+    return activeHub?.category ? new Set([activeHub.category]) : new Set()
+  })
   const [jobTypes,        setJobTypes]       = useState<Set<string>>(() => new Set(searchParams.getAll('jobType')))
   const [posted,          setPosted]         = useState(() => searchParams.get('posted') ?? '')
   const [sortBy,          setSortBy]         = useState(() => searchParams.get('sort') ?? 'newest')
@@ -142,10 +146,29 @@ export default function JobBrowse() {
   // Kept as the same 'linkedin=easy' URL param used before this was simplified
   // from a dropdown to a toggle, so old bookmarks/saved searches keep working.
   const [easyApplyOnly,   setEasyApplyOnly]   = useState(() => searchParams.get('linkedin') === 'easy')
-  const [remoteOnly,      setRemoteOnly]      = useState(() => searchParams.get('remote') === '1')
+  const [remoteOnly,      setRemoteOnly]      = useState(() => searchParams.get('remote') === '1' || !!activeHub?.remoteOnly)
   const [nudgeHidden,     setNudgeHidden]     = useState(() => {
     try { return localStorage.getItem('uaeitjobs.browseNudge') === '1' } catch { return false }
   })
+
+  // When navigating between SEO hub routes (e.g. /jobs/dubai -> /jobs/devops-dubai or /jobs),
+  // reset base filters to match the destination hub cleanly.
+  const prevHubSlugRef = useRef<string | undefined>(hubSlug)
+  useEffect(() => {
+    if (prevHubSlugRef.current === hubSlug) return
+    prevHubSlugRef.current = hubSlug
+    setQuery('')
+    setDebouncedQuery('')
+    setCompany('')
+    setEmirates(activeHub?.emirate ? new Set([activeHub.emirate]) : new Set())
+    setJobCats(activeHub?.category ? new Set([activeHub.category]) : new Set())
+    setJobTypes(new Set())
+    setPosted('')
+    setSortBy('newest')
+    setSources(new Set())
+    setEasyApplyOnly(false)
+    setRemoteOnly(!!activeHub?.remoteOnly)
+  }, [hubSlug, activeHub])
 
   // dynamic publisher list — loaded once, falls back to static list while fetching
   const [publishers, setPublishers] = useState<Publisher[]>(SOURCE_FALLBACK)
@@ -185,21 +208,28 @@ export default function JobBrowse() {
   const [renameValue,   setRenameValue]   = useState('')
 
   // Sync filter state → URL (replace so individual filter toggles don't pile up in history).
-  // Initialised from URL above so bookmarks/shared links restore the exact view.
+  // On SEO hub routes (/jobs/dubai, /jobs/devops, etc.), omit the hub's own base filter
+  // from the query string so the clean canonical URL stays intact.
   useEffect(() => {
     const p = new URLSearchParams()
     if (query.trim())       p.set('q',         query.trim())
     if (company.trim())     p.set('company',   company.trim())
-    emirates.forEach(e      => p.append('emirate',  e))
-    jobCats.forEach(c       => p.append('category', c))
+    const isHubBaseEmirate = !!(activeHub?.emirate && emirates.size === 1 && emirates.has(activeHub.emirate))
+    if (!isHubBaseEmirate) {
+      emirates.forEach(e => p.append('emirate', e))
+    }
+    const isHubBaseCat = !!(activeHub?.category && jobCats.size === 1 && jobCats.has(activeHub.category))
+    if (!isHubBaseCat) {
+      jobCats.forEach(c => p.append('category', c))
+    }
     jobTypes.forEach(t      => p.append('jobType',  t))
     if (posted)             p.set('posted',    posted)
     if (sortBy !== 'newest') p.set('sort',     sortBy)
     sources.forEach(s       => p.append('publisher', s))
     if (easyApplyOnly)       p.set('linkedin', 'easy')
-    if (remoteOnly)          p.set('remote',    '1')
+    if (remoteOnly && !activeHub?.remoteOnly) p.set('remote', '1')
     setSearchParams(p, { replace: true })
-  }, [query, company, emirates, jobCats, jobTypes, posted, sortBy, sources, easyApplyOnly, remoteOnly, setSearchParams])
+  }, [query, company, emirates, jobCats, jobTypes, posted, sortBy, sources, easyApplyOnly, remoteOnly, activeHub, setSearchParams])
 
   // fetch — search + all filtering in a single DB round-trip via filterMulti.
   // The 'q' param drives plainto_tsquery full-text ranking server-side so
@@ -343,7 +373,44 @@ export default function JobBrowse() {
     setJobTypes(new Set())
     setPosted(''); setSortBy('newest'); setSources(new Set())
     setEasyApplyOnly(false); setRemoteOnly(false)
+    if (activeHub) navigate('/jobs', { replace: true })
   }
+
+  const canonicalUrl = activeHub
+    ? `https://www.uaeitjobs.com/jobs/${activeHub.slug}`
+    : 'https://www.uaeitjobs.com/jobs'
+  const isInternalSearch = !activeHub && (!!debouncedQuery.trim() || !!company.trim())
+
+  useDocumentMeta({
+    title: activeHub ? activeHub.title : 'Browse UAE IT roles',
+    description: activeHub
+      ? activeHub.description
+      : 'UAE IT and technology jobs — filter by stack, emirate, salary and more.',
+    canonical: canonicalUrl,
+    robots: isInternalSearch
+      ? 'noindex, follow'
+      : 'index, follow, max-image-preview:large, max-snippet:-1',
+    jsonLd: activeHub
+      ? [
+          {
+            '@context': 'https://schema.org',
+            '@type': 'BreadcrumbList',
+            itemListElement: [
+              { '@type': 'ListItem', position: 1, name: 'Home', item: 'https://www.uaeitjobs.com/' },
+              { '@type': 'ListItem', position: 2, name: 'UAE IT Jobs', item: 'https://www.uaeitjobs.com/jobs' },
+              { '@type': 'ListItem', position: 3, name: activeHub.label, item: canonicalUrl },
+            ],
+          },
+          {
+            '@context': 'https://schema.org',
+            '@type': 'CollectionPage',
+            name: activeHub.h1,
+            description: activeHub.description,
+            url: canonicalUrl,
+          },
+        ]
+      : undefined,
+  })
 
   const saveJob = useCallback(async (id: number, e: React.MouseEvent) => {
     e.stopPropagation()
@@ -417,10 +484,40 @@ export default function JobBrowse() {
        view. 100dvh tracks the real visible viewport as the address bar
        shows/hides. */
     <div className="flex flex-col bg-white h-[calc(100dvh-57px)]">
-      <h1 className="sr-only">Browse UAE IT roles</h1>
+      <h1 className="sr-only">{activeHub ? activeHub.h1 : 'Browse UAE IT roles'}</h1>
 
       {/* ── Filter bar ─────────────────────────────────────────── */}
       <FilterBar {...fp} onMobileOpen={() => setMobileOpen(true)} />
+
+      {/* ── SEO Hub context banner ─────────────────────────────── */}
+      {activeHub && (
+        <div className="border-b border-[var(--border)] bg-[var(--surface-2)] px-4 py-2.5 sm:px-6">
+          <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 text-xs">
+            <div className="flex flex-wrap items-center gap-2 min-w-0">
+              <Link to="/" className="text-slate-500 hover:text-slate-900">Home</Link>
+              <span className="text-slate-300">/</span>
+              <Link to="/jobs" className="text-slate-500 hover:text-slate-900">UAE IT Jobs</Link>
+              <span className="text-slate-300">/</span>
+              <span className="font-semibold text-slate-900">{activeHub.h1}</span>
+            </div>
+            <div className="flex flex-wrap items-center gap-1.5">
+              {activeHub.relatedSlugs.slice(0, 4).map((relSlug) => {
+                const rel = findSeoHub(relSlug)
+                if (!rel) return null
+                return (
+                  <Link
+                    key={rel.slug}
+                    to={`/jobs/${rel.slug}`}
+                    className="rounded-full border border-[var(--border)] bg-white px-2.5 py-0.5 text-[11px] font-medium text-slate-600 transition hover:border-[var(--accent-ring)] hover:text-pink-700"
+                  >
+                    {rel.label}
+                  </Link>
+                )
+              })}
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* ── Panels (centred, same max width as the header) ─────── */}
       <div className="flex flex-1 overflow-hidden min-h-0">

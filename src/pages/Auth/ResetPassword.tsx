@@ -7,6 +7,7 @@ import { z } from 'zod'
 import { PasswordInput } from '../../components/PasswordInput'
 import { PasswordStrength, passwordMeetsAllRules } from '../../components/PasswordStrength'
 import { Button, Card, Field } from '../../components/ui'
+import { useDocumentMeta } from '../../hooks/useDocumentMeta'
 import { authApi, errorMessage } from '../../services/api'
 
 const schema = z.object({
@@ -26,6 +27,7 @@ const schema = z.object({
 type FormValues = z.infer<typeof schema>
 
 export default function ResetPassword() {
+  useDocumentMeta({ title: 'Reset password', robots: 'noindex, nofollow' })
   const [searchParams] = useSearchParams()
   const token = searchParams.get('token') ?? ''
   const [done, setDone] = useState(false)

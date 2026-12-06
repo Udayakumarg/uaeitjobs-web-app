@@ -56,9 +56,9 @@ uaeitjobs-backend:
     DB_PASSWORD: ${UAEITJOBS_DB_PASSWORD}
     JWT_SECRET: ${UAEITJOBS_JWT_SECRET}
     SENDGRID_API_KEY: ${UAEITJOBS_SENDGRID_API_KEY}
-    APP_FRONTEND_URL: https://uaeitjobs.com
-    FRONTEND_DOMAIN: https://uaeitjobs.com
-    EMAIL_VERIFICATION_URL: https://uaeitjobs.com/verify-email
+    APP_FRONTEND_URL: https://www.uaeitjobs.com
+    FRONTEND_DOMAIN: https://www.uaeitjobs.com,https://uaeitjobs.com
+    EMAIL_VERIFICATION_URL: https://www.uaeitjobs.com/verify-email
     SPRING_PROFILES_ACTIVE: prod
     SERVER_PORT: 8080
   depends_on:
@@ -77,7 +77,7 @@ uaeitjobs-frontend:
   build:
     context: ./uaeitjobs-web-app
     args:
-      VITE_API_URL: https://uaeitjobs.com
+      VITE_API_URL: https://www.uaeitjobs.com
   restart: unless-stopped
   networks:
     - internal
@@ -145,7 +145,7 @@ docker compose run --rm certbot certonly --webroot \
   -d uaeitjobs.com -d www.uaeitjobs.com
 ```
 
-Then add the HTTPS server block using the generated certificate paths and reload Nginx.
+Then add the HTTPS server block using the generated certificate paths (and a 301 redirect from apex `uaeitjobs.com` to `https://www.uaeitjobs.com` so search engines consolidate all authority on the canonical `www` host) and reload Nginx.
 
 ## 7. Deploy
 
