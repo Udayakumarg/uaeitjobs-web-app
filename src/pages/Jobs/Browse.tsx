@@ -61,10 +61,8 @@ const POSTED_OPTIONS = [
   { value: '30d', label: 'Last month'  },
 ]
 
-// "Newest first" isn't listed as a pickable option — it's already the
-// backend's default sort, so having a redundant explicit entry for it would
-// just be more clutter for the same outcome.
 const SORT_OPTIONS = [
+  { value: 'newest',      label: 'Newest first'   },
   { value: 'oldest',      label: 'Oldest first'   },
   { value: 'salary_high', label: 'Salary: High ↓' },
   { value: 'salary_low',  label: 'Salary: Low ↑'  },
