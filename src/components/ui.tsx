@@ -26,17 +26,17 @@ export function Button({ className, variant = 'primary', size = 'md', ...props }
       className={cn(
         'group/btn inline-flex select-none items-center justify-center gap-2 rounded-lg font-semibold tracking-tight transition-all duration-150',
         'disabled:cursor-not-allowed disabled:opacity-60 active:scale-[0.98]',
-        size === 'sm' && 'min-h-9 px-3 py-1.5 text-xs',
+        size === 'sm' && 'min-h-9 px-3.5 py-1.5 text-xs',
         size === 'md' && 'min-h-10 px-4 py-2 text-sm',
-        size === 'lg' && 'min-h-12 px-6 py-3 text-base',
+        size === 'lg' && 'min-h-12 px-6 py-3 text-[15px]',
         variant === 'primary' &&
-          'bg-slate-950 text-white shadow-sm shadow-slate-950/15 hover:bg-slate-800 hover:shadow-md',
+          'bg-slate-900 text-white shadow-sm shadow-slate-900/15 hover:bg-slate-800 hover:shadow-md',
         variant === 'accent' &&
-          'bg-pink-700 text-white shadow-sm shadow-pink-900/20 hover:bg-pink-800',
+          'bg-pink-700 text-white shadow-sm shadow-pink-900/20 hover:bg-pink-800 hover:shadow-md',
         variant === 'secondary' &&
-          'border border-slate-200 bg-white text-slate-900 shadow-sm hover:border-slate-300 hover:bg-slate-50',
-        variant === 'subtle' && 'bg-pink-50 text-pink-800 hover:bg-pink-100',
-        variant === 'ghost' && 'text-slate-700 hover:bg-slate-100',
+          'border border-slate-200/90 bg-white text-slate-800 shadow-[0_1px_2px_rgba(15,23,42,0.04)] hover:border-slate-300 hover:bg-slate-50 hover:text-slate-950',
+        variant === 'subtle' && 'bg-pink-50 text-pink-700 ring-1 ring-inset ring-pink-200/70 hover:bg-pink-100/80',
+        variant === 'ghost' && 'text-slate-600 hover:bg-slate-100/90 hover:text-slate-950',
         variant === 'danger' &&
           'bg-red-600 text-white shadow-sm shadow-red-700/20 hover:bg-red-700',
         className,
@@ -151,7 +151,7 @@ export function Card({ children, className }: { children: ReactNode; className?:
   return (
     <div
       className={cn(
-        'rounded-2xl border border-slate-200/80 bg-white p-6 shadow-[0_1px_2px_rgba(15,23,42,0.04),0_8px_24px_-8px_rgba(15,23,42,0.08)]',
+        'rounded-2xl border border-slate-200/80 bg-white p-6 shadow-[var(--shadow-card)]',
         className,
       )}
     >

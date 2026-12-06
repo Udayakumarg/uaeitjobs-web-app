@@ -27,7 +27,7 @@ import { CompanyLogo } from '../components/CompanyLogo'
 import { Button, Container } from '../components/ui'
 import { useDocumentMeta } from '../hooks/useDocumentMeta'
 import type { Job } from '../types'
-import { locationLabel, parseSkills } from '../utils/format'
+import { experienceLabel, labelize, locationLabel, money, parseSkills, relativeTime } from '../utils/format'
 
 // ── Design tokens (matches Jobs page exactly) ─────────────────────────────────
 const PINK      = 'var(--accent)'
@@ -77,7 +77,7 @@ const FAQ = [
   { q: 'Where are roles based?',                        a: 'Dubai, Abu Dhabi, Sharjah, and remote-UAE roles. We also surface relocation packages clearly.' },
 ]
 
-const POPULAR = ['Java Developer', 'AWS DevOps', 'Data Engineer', 'Product Manager']
+const POPULAR = ['DevOps Engineer', 'Data Scientist', 'QA Engineer', 'AI Engineer', 'Java Developer']
 
 // ── Component ─────────────────────────────────────────────────────────────────
 export default function Landing() {
@@ -121,59 +121,60 @@ export default function Landing() {
     <div className="bg-white">
 
       {/* ── Hero ──────────────────────────────────────────────────────────── */}
-      <section className="hero-stage relative px-4 pb-28 pt-20 text-white sm:px-6 lg:px-8 lg:pt-28">
+      <section className="hero-stage relative px-4 pb-28 pt-16 text-white sm:px-6 lg:px-8 lg:pt-24">
         <Container>
-          <div className="grid gap-12 lg:grid-cols-[1.2fr_1fr] lg:items-center">
+          <div className="grid gap-12 lg:grid-cols-[1.22fr_0.95fr] lg:items-center">
             <div className="animate-fade-in-up">
 
-              {/* Eyebrow — mono style matches Jobs page labels */}
-              <span className="inline-flex items-center gap-2 rounded-md border border-white/15 bg-white/5 px-3 py-1.5 text-xs font-bold uppercase tracking-wider text-slate-300 backdrop-blur">
-                <Sparkles size={12} /> UAE tech hiring · 2026
+              {/* Eyebrow */}
+              <span className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/[0.06] px-3.5 py-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-blue-200 backdrop-blur">
+                <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse-soft" />
+                UAE Technology Careers · Live Index
               </span>
 
-              <h1 className="mt-6 text-5xl font-bold leading-[1.02] tracking-tight sm:text-6xl lg:text-7xl">
-                Where UAE's <span className="gradient-text">tech talent</span>{' '}
+              <h1 className="mt-6 text-4xl font-extrabold leading-[1.06] tracking-[-0.03em] sm:text-5xl lg:text-[3.75rem]">
+                Where UAE&apos;s <span className="gradient-text">tech talent</span>{' '}
                 meets opportunity.
               </h1>
 
-              <p className="mt-5 max-w-2xl text-[15px] leading-7 text-slate-300 sm:text-base sm:leading-8">
-                Software, cloud, data, cybersecurity, product, and IT roles across Dubai,
-                Abu Dhabi and Sharjah, gathered from leading job boards and employers.
+              <p className="mt-5 max-w-xl text-[15px] leading-7 text-slate-300 sm:text-[17px] sm:leading-8">
+                Curated software, cloud, data, AI, cybersecurity, and product roles across Dubai,
+                Abu Dhabi, and Sharjah — indexed directly from UAE employers and leading boards.
               </p>
 
-              {/* Search */}
+              {/* Elevated high-contrast search bar */}
               <form
                 onSubmit={handleHeroSearch}
-                className="mt-8 flex max-w-xl flex-col gap-2 rounded-xl border border-white/10 bg-white/5 p-2 backdrop-blur-md sm:flex-row sm:items-center"
+                className="mt-8 flex max-w-xl flex-col gap-2 rounded-2xl bg-white p-2 shadow-[0_20px_50px_-12px_rgba(2,6,23,0.6)] ring-1 ring-white/20 sm:flex-row sm:items-center"
               >
-                <div className="flex flex-1 items-center gap-3 px-3">
-                  <Search size={16} className="shrink-0 text-slate-400" />
+                <div className="flex flex-1 items-center gap-3 px-3.5">
+                  <Search size={17} className="shrink-0 text-slate-400" />
                   <input
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}
-                    placeholder="Search by role, skill, or company"
-                    className="w-full bg-transparent py-2 text-sm text-white placeholder:text-slate-400 focus:outline-none"
+                    placeholder="Role, skill, or company (e.g. DevOps, QA Engineer, Careem)"
+                    className="w-full bg-transparent py-2.5 text-sm font-medium text-slate-900 placeholder:text-slate-400 focus:outline-none"
                   />
                 </div>
                 <button
                   type="submit"
-                  className="shrink-0 rounded-lg px-5 py-2.5 font-sans text-sm font-bold text-white transition"
+                  className="shrink-0 rounded-xl px-6 py-3 font-sans text-sm font-semibold text-white shadow-sm transition-colors"
                   style={{ background: PINK_FILL }}
                   onMouseEnter={e => ((e.currentTarget as HTMLButtonElement).style.background = PINK_FILL_HOV)}
                   onMouseLeave={e => ((e.currentTarget as HTMLButtonElement).style.background = PINK_FILL)}
                 >
-                  Search
+                  Search jobs
                 </button>
               </form>
 
               {/* Popular searches */}
-              <div className="mt-4 flex flex-wrap items-center gap-x-2 gap-y-2 text-xs text-slate-400">
-                <span className="uppercase tracking-wider">Popular:</span>
+              <div className="mt-4 flex flex-wrap items-center gap-2 text-xs text-slate-400">
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Trending:</span>
                 {POPULAR.map((q) => (
                   <Link
                     key={q}
                     to={`/jobs?q=${encodeURIComponent(q)}`}
-                    className="rounded border border-white/10 px-2.5 py-1 transition hover:border-white/30 hover:text-white"
+                    className="rounded-full border border-white/15 bg-white/[0.04] px-3 py-1 text-slate-200 transition hover:border-blue-400/50 hover:bg-white/10 hover:text-white"
                   >
                     {q}
                   </Link>
@@ -185,106 +186,136 @@ export default function Landing() {
                 <Link to="/jobs">
                   <Button
                     size="lg"
-                    className="border-0 text-white"
+                    className="rounded-xl border-0 text-white shadow-lg shadow-blue-950/30"
                     style={{ background: PINK_FILL }}
                   >
                     Browse open roles <ArrowRight size={16} />
                   </Button>
                 </Link>
-                <Link to="/register">
-                  <Button size="lg" variant="ghost" className="border border-white/15 !text-white hover:bg-white/10">
-                    Create free account
+                <Link to="/companies">
+                  <Button size="lg" variant="ghost" className="rounded-xl border border-white/15 bg-white/[0.04] !text-white hover:bg-white/10">
+                    Hiring companies
                   </Button>
                 </Link>
                 <Link to="/register?type=hr">
-                  <Button size="lg" variant="ghost" className="border border-white/15 !text-slate-300 hover:bg-white/5 hover:!text-white">
-                    I'm hiring
+                  <Button size="lg" variant="ghost" className="rounded-xl !text-slate-300 hover:bg-white/[0.06] hover:!text-white">
+                    Post a role →
                   </Button>
                 </Link>
               </div>
             </div>
 
-            {/* Hero preview card */}
-            <div className="relative hidden lg:block">
-              <div
-                className="pointer-events-none absolute -inset-6 rounded-3xl blur-2xl"
-                style={{ background: `radial-gradient(ellipse at 50% 50%, ${PINK}22 0%, transparent 70%)` }}
-                aria-hidden="true"
-              />
-              <div className="relative rounded-xl border border-white/10 bg-slate-900/70 p-6 shadow-2xl backdrop-blur">
-
-                <div className="flex items-center gap-3 border-b border-white/10 pb-4">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-white/10 text-white">
-                    <Building2 size={18} />
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-bold text-white">Senior Java Engineer</p>
-                    <p className="text-xs text-slate-400">Etisalat · Dubai · Full-time</p>
-                  </div>
-                  <span
-                    className="text-[11px] font-bold uppercase tracking-wider rounded px-2 py-1"
-                    style={{ background: PINK_BG, color: PINK, border: `1px solid ${PINK_RING}` }}
-                  >
-                    Example
-                  </span>
-                </div>
-
-                <div className="grid grid-cols-2 gap-2.5 py-4 text-xs">
-                  {[
-                    ['Salary', 'AED 28–38k'],
-                    ['Experience', '5+ years'],
-                    ['Skills', 'Java, Spring, AWS'],
-                    ['Status', 'Hiring now'],
-                  ].map(([label, val]) => (
-                    <div key={label} className="rounded-lg border border-white/10 bg-white/5 p-3">
-                      <p className="text-[11px] uppercase tracking-wider text-slate-400">{label}</p>
-                      <p
-                        className="mt-1 text-[11px] font-bold"
-                        style={{ color: val === 'Hiring now' ? PINK : '#fff' }}
-                      >
-                        {val === 'Hiring now' ? (
-                          <span className="flex items-center gap-1.5">
-                            <span className="h-1.5 w-1.5 animate-pulse-soft rounded-full" style={{ background: PINK_FILL }} />
-                            {val}
-                          </span>
-                        ) : val}
-                      </p>
+            {/* Live Hero Spotlight Card (populated from real API data) */}
+            {(() => {
+              const heroJob = featured[0]
+              const heroSkills = heroJob ? parseSkills(heroJob.skills).slice(0, 3) : ['Java', 'Spring Boot', 'AWS']
+              const heroSalary = heroJob ? money(heroJob.salaryMin, heroJob.salaryMax, heroJob.salaryCurrency) : ''
+              const heroPosted = heroJob ? relativeTime(heroJob.postedAt ?? heroJob.createdAt) : 'Today'
+              return (
+                <div className="relative hidden lg:block">
+                  <div
+                    className="pointer-events-none absolute -inset-6 rounded-3xl blur-3xl opacity-70"
+                    style={{ background: 'radial-gradient(ellipse at 50% 45%, rgba(37, 99, 235, 0.35) 0%, transparent 70%)' }}
+                    aria-hidden="true"
+                  />
+                  <div className="relative rounded-2xl border border-white/12 bg-slate-900/80 p-6 shadow-2xl backdrop-blur-xl">
+                    <div className="mb-4 flex items-center justify-between">
+                      <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-blue-300">
+                        <Sparkles size={12} /> Latest Verified Opening
+                      </span>
+                      <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-300 ring-1 ring-inset ring-emerald-400/30">
+                        <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse-soft" />
+                        {heroPosted || 'Active'}
+                      </span>
                     </div>
-                  ))}
-                </div>
 
-                <div className="flex gap-2">
-                  <Link
-                    to="/jobs"
-                    className="flex-1 rounded-lg border border-white/15 bg-white/5 py-2 text-center font-sans text-xs font-semibold text-white transition hover:bg-white/10"
-                  >
-                    Browse live roles →
-                  </Link>
+                    <div className="flex items-center gap-3.5 border-b border-white/10 pb-4">
+                      {heroJob ? (
+                        <CompanyLogo logoUrl={heroJob.companyLogoUrl} companyName={heroJob.companyName} size="md" className="shrink-0 bg-white" />
+                      ) : (
+                        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white/10 text-white">
+                          <Building2 size={20} />
+                        </div>
+                      )}
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate font-display text-base font-bold text-white">
+                          {heroJob ? heroJob.title : 'Senior Cloud & Platform Engineer'}
+                        </p>
+                        <p className="mt-0.5 truncate text-xs text-slate-300">
+                          {heroJob
+                            ? `${heroJob.companyName} · ${locationLabel(heroJob.locationUae) || 'UAE'}`
+                            : 'UAE Enterprise Tech · Dubai'}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-2.5 py-4 text-xs">
+                      {[
+                        ['Location', heroJob ? (locationLabel(heroJob.locationUae) || 'UAE') : 'Dubai, UAE'],
+                        ['Level', heroJob?.experienceLevel ? experienceLabel(heroJob.experienceLevel) : 'Senior (5+ yrs)'],
+                        ['Type', heroJob?.jobType ? labelize(heroJob.jobType) : 'Full-time'],
+                        ['Compensation', heroSalary || (heroJob?.remoteUae ? 'Remote UAE' : 'Competitive AED')],
+                      ].map(([label, val]) => (
+                        <div key={label} className="rounded-xl border border-white/10 bg-white/[0.04] p-3">
+                          <p className="text-[10.5px] font-medium uppercase tracking-wider text-slate-400">{label}</p>
+                          <p className="mt-1 truncate text-xs font-semibold text-white">{val}</p>
+                        </div>
+                      ))}
+                    </div>
+
+                    {heroSkills.length > 0 && (
+                      <div className="mb-4 flex flex-wrap gap-1.5">
+                        {heroSkills.map((sk) => (
+                          <span key={sk} className="rounded-md border border-white/10 bg-white/[0.05] px-2.5 py-1 text-[11px] font-medium text-slate-200">
+                            {sk}
+                          </span>
+                        ))}
+                      </div>
+                    )}
+
+                    <div className="flex gap-2.5">
+                      <Link
+                        to={heroJob ? `/jobs/${heroJob.id}` : '/jobs'}
+                        className="flex-1 rounded-xl px-4 py-2.5 text-center font-sans text-xs font-semibold text-white transition"
+                        style={{ background: PINK_FILL }}
+                        onMouseEnter={e => ((e.currentTarget as HTMLAnchorElement).style.background = PINK_FILL_HOV)}
+                        onMouseLeave={e => ((e.currentTarget as HTMLAnchorElement).style.background = PINK_FILL)}
+                      >
+                        View opening →
+                      </Link>
+                      <Link
+                        to="/jobs"
+                        className="rounded-xl border border-white/15 bg-white/[0.04] px-4 py-2.5 text-center font-sans text-xs font-semibold text-slate-200 transition hover:bg-white/10 hover:text-white"
+                      >
+                        All roles
+                      </Link>
+                    </div>
+                  </div>
                 </div>
-              </div>
-            </div>
+              )
+            })()}
           </div>
         </Container>
       </section>
 
       {/* ── Stats strip ───────────────────────────────────────────────────── */}
-      <Container className="-mt-16 pb-16">
-        <div className="grid gap-px rounded-xl border border-[var(--border)] bg-[var(--border)] shadow-sm overflow-hidden sm:grid-cols-3">
+      <Container className="relative z-10 -mt-12 pb-16">
+        <div className="grid gap-px overflow-hidden rounded-2xl border border-slate-200/90 bg-slate-200/80 shadow-[var(--shadow-elevated)] sm:grid-cols-3">
           {[
-            { icon: BriefcaseBusiness, label: 'Active roles',      value: stats.totalJobs ? stats.totalJobs.toLocaleString() : '—' },
-            { icon: Building2,         label: 'Employers hiring',   value: stats.companies ? stats.companies.toLocaleString() : '—' },
-            { icon: Globe2,            label: 'Job sources',        value: sources.length ? String(sources.length) : '—' },
+            { icon: BriefcaseBusiness, label: 'Active UAE Tech Roles', value: stats.totalJobs ? stats.totalJobs.toLocaleString() : '—' },
+            { icon: Building2,         label: 'Verified Employers',    value: stats.companies ? stats.companies.toLocaleString() : '—' },
+            { icon: Globe2,            label: 'Direct & Board Sources', value: sources.length ? String(sources.length) : '—' },
           ].map(({ icon: Icon, label, value }) => (
-            <div key={label} className="flex items-center gap-4 bg-white px-6 py-5">
+            <div key={label} className="flex items-center gap-4 bg-white px-7 py-6">
               <span
-                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg"
-                style={{ background: PINK_BG, color: PINK }}
+                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ring-1 ring-inset"
+                style={{ background: PINK_BG, color: PINK, borderColor: PINK_RING }}
               >
-                <Icon size={18} />
+                <Icon size={20} />
               </span>
               <div>
-                <p className="text-xl font-bold text-black">{value}</p>
-                <p className="text-xs uppercase tracking-wider text-gray-500">{label}</p>
+                <p className="font-display text-2xl font-bold tracking-tight tabular-nums text-slate-900">{value}</p>
+                <p className="text-xs font-medium text-slate-500">{label}</p>
               </div>
             </div>
           ))}
@@ -315,30 +346,26 @@ export default function Landing() {
             </Link>
           </div>
 
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
             {CATEGORIES.map(({ icon: Icon, label, sub, to }) => (
               <Link
                 key={label}
                 to={to}
-                className="group flex items-center gap-4 rounded-lg border border-[var(--border)] bg-white p-5 transition-colors hover:border-[var(--accent-ring)]"
-                style={{}}
-                onMouseEnter={e => ((e.currentTarget as HTMLAnchorElement).style.borderColor = PINK_RING)}
-                onMouseLeave={e => ((e.currentTarget as HTMLAnchorElement).style.borderColor = 'var(--border)')}
+                className="group flex items-center gap-4 rounded-xl border border-slate-200/90 bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.03)] transition-all duration-150 hover:-translate-y-0.5 hover:border-[var(--accent-ring)] hover:shadow-md"
               >
                 <span
-                  className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border transition-colors"
+                  className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border transition-colors"
                   style={{ background: PINK_BG, borderColor: PINK_RING, color: PINK }}
                 >
                   <Icon size={20} />
                 </span>
                 <div className="min-w-0 flex-1">
-                  <p className="text-sm font-bold text-black">{label}</p>
-                  <p className="text-xs text-gray-500">{sub}</p>
+                  <p className="text-sm font-bold text-slate-900">{label}</p>
+                  <p className="mt-0.5 text-xs text-slate-500">{sub}</p>
                 </div>
                 <ArrowRight
                   size={15}
-                  className="shrink-0 text-gray-300 transition group-hover:translate-x-0.5"
-                  style={{}}
+                  className="shrink-0 text-slate-300 transition-all group-hover:translate-x-0.5 group-hover:text-[var(--accent)]"
                 />
               </Link>
             ))}
@@ -383,29 +410,29 @@ export default function Landing() {
           <div className="grid gap-4 lg:grid-cols-2">
 
             {/* Job seeker */}
-            <div className="rounded-xl border border-[var(--border)] bg-[var(--surface-2)] p-7">
+            <div className="rounded-2xl border border-slate-200/90 bg-[var(--surface-2)] p-7 shadow-[var(--shadow-card)]">
               <p className="text-xs font-bold uppercase tracking-wider" style={{ color: PINK }}>For job seekers</p>
-              <h3 className="mt-2 text-xl font-bold tracking-tight text-black">Land your next UAE role</h3>
+              <h3 className="mt-2 text-xl font-bold tracking-tight text-slate-900">Land your next UAE role</h3>
               <ol className="mt-6 grid gap-5">
                 {HOW_IT_WORKS_SEEKER.map(({ icon: Icon, title, body }, idx) => (
                   <li key={title} className="flex gap-4">
                     <span
-                      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border bg-white"
+                      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border bg-white shadow-2xs"
                       style={{ borderColor: PINK_RING, color: PINK }}
                     >
                       <Icon size={16} />
                     </span>
                     <div>
-                      <p className="text-sm font-bold text-black">
-                        <span className="mr-2 text-xs" style={{ color: PINK }}>0{idx + 1}</span>
+                      <p className="text-sm font-bold text-slate-900">
+                        <span className="mr-2 font-mono text-xs" style={{ color: PINK }}>0{idx + 1}</span>
                         {title}
                       </p>
-                      <p className="mt-1 text-sm leading-6 text-gray-500">{body}</p>
+                      <p className="mt-1 text-sm leading-6 text-slate-600">{body}</p>
                     </div>
                   </li>
                 ))}
               </ol>
-              <Link to="/register" className="mt-7 inline-flex items-center gap-2 rounded-lg px-4 py-2.5 font-sans text-sm font-bold text-white transition"
+              <Link to="/register" className="mt-7 inline-flex items-center gap-2 rounded-xl px-4 py-2.5 font-sans text-sm font-semibold text-white shadow-sm transition"
                 style={{ background: PINK_FILL }}
                 onMouseEnter={e => ((e.currentTarget as HTMLAnchorElement).style.background = PINK_FILL_HOV)}
                 onMouseLeave={e => ((e.currentTarget as HTMLAnchorElement).style.background = PINK_FILL)}
@@ -415,21 +442,20 @@ export default function Landing() {
             </div>
 
             {/* HR */}
-            <div className="rounded-xl border border-slate-800 bg-slate-950 p-7 text-white">
-              <p className="text-xs font-bold uppercase tracking-wider text-slate-400">For HR &amp; recruiters</p>
+            <div className="rounded-2xl border border-slate-800 bg-slate-950 p-7 text-white shadow-lg">
+              <p className="text-xs font-bold uppercase tracking-wider text-blue-300">For HR &amp; recruiters</p>
               <h3 className="mt-2 text-xl font-bold tracking-tight">Post a role in minutes</h3>
               <ol className="mt-6 grid gap-5">
                 {HOW_IT_WORKS_HR.map(({ icon: Icon, title, body }, idx) => (
                   <li key={title} className="flex gap-4">
                     <span
-                      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border"
-                      style={{ borderColor: PINK, background: PINK_BG + '10', color: PINK }}
+                      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-blue-400/30 bg-blue-500/15 text-blue-300"
                     >
                       <Icon size={16} />
                     </span>
                     <div>
                       <p className="text-sm font-bold">
-                        <span className="mr-2 text-xs" style={{ color: PINK }}>0{idx + 1}</span>
+                        <span className="mr-2 font-mono text-xs text-blue-400">0{idx + 1}</span>
                         {title}
                       </p>
                       <p className="mt-1 text-sm leading-6 text-slate-400">{body}</p>
@@ -437,7 +463,7 @@ export default function Landing() {
                   </li>
                 ))}
               </ol>
-              <Link to="/register?type=hr" className="mt-7 inline-flex items-center gap-2 rounded-lg border border-slate-700 bg-slate-900 px-4 py-2.5 font-sans text-sm font-bold text-white transition hover:bg-slate-800">
+              <Link to="/register?type=hr" className="mt-7 inline-flex items-center gap-2 rounded-xl border border-slate-700 bg-slate-900 px-4 py-2.5 font-sans text-sm font-semibold text-white transition hover:border-slate-600 hover:bg-slate-800">
                 Start hiring <ArrowRight size={15} />
               </Link>
             </div>
@@ -466,45 +492,51 @@ export default function Landing() {
               </Link>
             </div>
 
-            {/* Jobs list — same item style as Jobs page list */}
-            <div className="overflow-hidden rounded-xl border border-[var(--border)] bg-white">
-              <div className="divide-y divide-[var(--border)]">
+            {/* Jobs list */}
+            <div className="overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-[var(--shadow-card)]">
+              <div className="divide-y divide-slate-100">
                 {featured.map((job) => {
                   const skills = parseSkills(job.skills).slice(0, 3)
+                  const posted = relativeTime(job.postedAt ?? job.createdAt)
                   return (
                     <Link
                       key={job.id}
                       to={`/jobs/${job.id}`}
-                      className="group flex items-center gap-4 px-5 py-4 transition-colors hover:bg-[var(--surface-2)]"
+                      className="group flex items-center gap-4 px-5 py-4 transition-colors hover:bg-slate-50/90"
                     >
                       <CompanyLogo logoUrl={job.companyLogoUrl} companyName={job.companyName} size="sm" className="shrink-0" />
                       <div className="min-w-0 flex-1">
-                        <div className="flex items-baseline gap-2">
-                          <span className="text-xs font-semibold text-gray-600">{job.companyName}</span>
+                        <div className="flex items-center gap-2">
+                          <span className="text-xs font-semibold text-slate-600">{job.companyName}</span>
+                          {posted && <span className="text-[11px] text-slate-400">· {posted}</span>}
                         </div>
-                        <p className="mt-0.5 text-sm font-bold text-black">{job.title}</p>
-                        <p className="text-xs text-gray-500">
-                          {skills.length ? skills.join(', ') : (locationLabel(job.locationUae) || 'UAE')}
+                        <p className="mt-0.5 text-[15px] font-semibold text-slate-900 transition-colors group-hover:text-[var(--accent)]">
+                          {job.title}
+                        </p>
+                        <p className="mt-0.5 text-xs text-slate-500">
+                          {skills.length ? skills.join(' · ') : (locationLabel(job.locationUae) || 'UAE')}
                         </p>
                       </div>
                       <div className="flex shrink-0 flex-col items-end gap-1.5">
                         {job.locationUae && (
-                          <span className="flex items-center gap-1 text-xs text-gray-500">
+                          <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-medium text-slate-600">
                             <MapPin size={11} /> {locationLabel(job.locationUae)}
                           </span>
                         )}
                         {job.remoteUae && !/^remote/i.test(job.locationUae ?? '') && (
-                          <span className="text-[11px] font-bold uppercase tracking-wider" style={{ color: PINK }}>Remote</span>
+                          <span className="rounded-full px-2 py-0.5 text-[10.5px] font-semibold" style={{ background: PINK_BG, color: PINK }}>
+                            Remote UAE
+                          </span>
                         )}
                       </div>
                     </Link>
                   )
                 })}
               </div>
-              <div className="border-t border-[var(--border)] px-5 py-3.5">
+              <div className="border-t border-slate-100 bg-slate-50/60 px-5 py-3.5">
                 <Link
                   to="/jobs"
-                  className="text-xs font-bold uppercase tracking-wider transition"
+                  className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider transition"
                   style={{ color: PINK }}
                   onMouseEnter={e => ((e.currentTarget as HTMLAnchorElement).style.color = PINK_HOV)}
                   onMouseLeave={e => ((e.currentTarget as HTMLAnchorElement).style.color = PINK)}
@@ -617,12 +649,12 @@ export default function Landing() {
       {/* ── Final CTA ─────────────────────────────────────────────────────── */}
       <section className="border-t border-[var(--border)] px-4 py-16 sm:px-6">
         <Container>
-          <div className="relative overflow-hidden rounded-xl bg-slate-950 px-8 py-14 text-white sm:px-12">
+            <div className="relative overflow-hidden rounded-2xl bg-slate-950 px-8 py-14 text-white shadow-xl sm:px-12">
             <div
-              className="pointer-events-none absolute inset-0 opacity-40"
+              className="pointer-events-none absolute inset-0 opacity-60"
               aria-hidden="true"
               style={{
-                background: `radial-gradient(600px 300px at 90% 30%, ${PINK}55, transparent 60%), radial-gradient(500px 250px at 10% 80%, rgba(99,102,241,0.2), transparent 60%)`,
+                background: 'radial-gradient(640px 320px at 88% 20%, rgba(37, 99, 235, 0.35), transparent 62%), radial-gradient(500px 260px at 10% 90%, rgba(14, 165, 233, 0.18), transparent 60%)',
               }}
             />
             <div className="relative grid items-center gap-10 lg:grid-cols-[1.5fr_1fr]">

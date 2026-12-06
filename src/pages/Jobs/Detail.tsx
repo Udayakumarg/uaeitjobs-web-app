@@ -308,19 +308,21 @@ export default function JobDetail() {
   return (
     <>
       {/* ── Nav bar ────────────────────────────────────────── */}
-      <div className="sticky top-[57px] z-20 border-b border-slate-200/60 bg-white/90 backdrop-blur-sm">
-        <div className="mx-auto flex max-w-3xl items-center justify-between px-4 py-3 sm:px-6">
-          <Link to="/jobs" className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-500 transition hover:text-slate-950">
-            <ArrowLeft size={15} /> All roles
+      <div className="sticky top-16 z-20 border-b border-slate-200/80 bg-white/90 backdrop-blur-md">
+        <div className="mx-auto flex max-w-4xl items-center justify-between px-4 py-3 sm:px-6">
+          <Link to="/jobs" className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-600 transition hover:text-slate-950">
+            <ArrowLeft size={15} /> Back to all roles
           </Link>
-          <button onClick={share} className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-500 transition hover:text-slate-950">
-            <Share2 size={15} /> Share
+          <button onClick={share} className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-2xs transition hover:border-slate-300 hover:bg-slate-50 hover:text-slate-950">
+            <Share2 size={13} /> Share role
           </button>
         </div>
       </div>
 
       {/* ── Page content ───────────────────────────────────── */}
-      <div className="mx-auto max-w-3xl px-4 pb-36 pt-12 sm:px-6">
+      <div className="bg-[var(--bg-subtle)] pb-36 pt-8 sm:pt-10">
+      <div className="mx-auto max-w-4xl px-4 sm:px-6">
+      <article className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-[var(--shadow-card)] sm:p-10">
 
         {/* Company */}
         <div className="flex items-center gap-3">
@@ -344,7 +346,7 @@ export default function JobDetail() {
         </div>
 
         {/* Title */}
-        <h1 className="mt-4 text-4xl font-bold leading-tight tracking-tight text-slate-950 sm:text-5xl">
+        <h1 className="mt-4 font-display text-3xl font-bold leading-tight tracking-[-0.025em] text-slate-950 sm:text-4xl">
           {job.title}
         </h1>
 
@@ -561,11 +563,13 @@ export default function JobDetail() {
             })()}
           </div>
         </div>
+      </article>
+      </div>
       </div>
 
       {/* ── Sticky apply bar ───────────────────────────────── */}
-      <div className="fixed bottom-0 inset-x-0 z-30 border-t border-slate-200 bg-white/95 backdrop-blur-sm shadow-[0_-4px_20px_rgba(15,23,42,0.08)]">
-        <div className="mx-auto flex max-w-3xl items-center gap-4 px-4 py-4 sm:px-6">
+      <div className="fixed bottom-0 inset-x-0 z-30 border-t border-slate-200 bg-white/95 backdrop-blur-md shadow-[0_-4px_20px_rgba(15,23,42,0.08)]">
+        <div className="mx-auto flex max-w-4xl items-center gap-4 px-4 py-4 sm:px-6">
           <div className="hidden min-w-0 flex-1 sm:block">
             <p className="truncate text-sm font-semibold text-slate-950">{job.title}</p>
             <p className="truncate text-xs text-slate-500">{job.companyName}{salary ? ` · ${salary}` : ''}</p>

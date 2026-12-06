@@ -645,20 +645,22 @@ export default function JobBrowse({ hubSlug }: { hubSlug?: string }) {
       </div>
 
       {/* ── Panels (centred, matching header/filter max-w-7xl px edges) ─── */}
-      <div className="flex-1 py-0 md:py-4">
+      <div className="flex-1 py-0 md:py-5">
         <div className="mx-auto flex w-full max-w-7xl items-start px-4 sm:px-6 lg:px-8">
 
           {/* Job list — flows with page scroll */}
-          <aside className="w-full md:w-[380px] xl:w-[420px] shrink-0 flex flex-col border border-[var(--border)] bg-white md:rounded-l-xl overflow-hidden">
-            <div className="px-4 py-2.5 border-b border-[var(--border)] shrink-0 flex items-center justify-between gap-2 bg-white">
-              <span className="text-xs font-bold text-black" aria-live="polite">
+          <aside className="w-full md:w-[390px] xl:w-[430px] shrink-0 flex flex-col border border-slate-200/90 bg-white md:rounded-l-2xl shadow-[var(--shadow-card)] overflow-hidden">
+            <div className="px-4 py-3 border-b border-slate-100 shrink-0 flex items-center justify-between gap-2 bg-slate-50/70">
+              <span className="text-xs font-semibold tabular-nums text-slate-800" aria-live="polite">
                 {jobsLoading ? '…' : `${total.toLocaleString()} ${total === 1 ? 'role' : 'roles'}`}
                 {!jobsLoading && hasFilters && (
-                  <span className="ml-2 text-xs uppercase tracking-wider" style={{ color: PINK }}>filtered</span>
+                  <span className="ml-2 rounded-full px-2 py-0.5 text-[10.5px] font-semibold" style={{ background: PINK_BG, color: PINK }}>
+                    Filtered
+                  </span>
                 )}
               </span>
               {!jobsLoading && newestAgo && sortBy === 'newest' && (
-                <span className="text-xs text-gray-500">Newest {newestAgo}</span>
+                <span className="text-[11px] font-medium text-slate-500">Updated {newestAgo}</span>
               )}
             </div>
 
@@ -779,7 +781,7 @@ export default function JobBrowse({ hubSlug }: { hubSlug?: string }) {
           </aside>
 
           {/* Detail (desktop only — sticky alongside the scrolling role list) */}
-          <main ref={detailRef} className="hidden md:block flex-1 min-w-0 bg-white border-y border-r border-[var(--border)] md:rounded-r-xl md:sticky md:top-[65px] md:h-[calc(100dvh-81px)] md:overflow-y-auto">
+          <main ref={detailRef} className="hidden md:block flex-1 min-w-0 bg-white border-y border-r border-slate-200/90 md:rounded-r-2xl shadow-[var(--shadow-card)] md:sticky md:top-[76px] md:h-[calc(100dvh-92px)] md:overflow-y-auto">
             {!selectedId ? (
               <div className="h-full flex flex-col items-center justify-center text-center p-10">
                 <div className="text-xs uppercase tracking-[0.2em] text-gray-400 mb-2">No role selected</div>
@@ -926,8 +928,8 @@ function FilterBar(props: SharedFilterProps & SavedSearchProps & { onMobileOpen:
       <div className="mx-auto flex w-full max-w-7xl items-center gap-2.5 px-4 pt-3.5 pb-3 sm:px-6 lg:px-8">
 
         {/* Search input with live autocomplete & recent searches */}
-        <div ref={searchBoxRef} className="relative flex-1 md:mx-auto md:max-w-[560px]">
-          <Search className="pointer-events-none absolute left-3.5 top-1/2 h-[14px] w-[14px] -translate-y-1/2 text-gray-500" />
+        <div ref={searchBoxRef} className="relative flex-1 md:mx-auto md:max-w-[600px]">
+          <Search className="pointer-events-none absolute left-4 top-1/2 h-[15px] w-[15px] -translate-y-1/2 text-slate-400" />
           <input
             type="text"
             value={query}
@@ -946,8 +948,8 @@ function FilterBar(props: SharedFilterProps & SavedSearchProps & { onMobileOpen:
                 applySuggestion(flatSuggestions[highlightIdx])
               }
             }}
-            placeholder='Search roles, skills, companies… (e.g. "react native", k8s, -intern)'
-            className="h-[38px] w-full rounded-full border border-gray-200 bg-gray-50 pl-9 pr-9 text-[13.5px] text-gray-900 placeholder:text-gray-500 transition-all outline-none focus:bg-white focus:border-gray-300"
+            placeholder='Search roles, skills, companies… (e.g. "QA Engineer", k8s, Careem)'
+            className="h-[42px] w-full rounded-full border border-slate-200/90 bg-slate-50/90 pl-10 pr-9 text-sm font-medium text-slate-900 placeholder:font-normal placeholder:text-slate-400 shadow-2xs transition-all outline-none focus:bg-white focus:border-slate-300"
             onFocus={e => {
               setSearchFocused(true)
               e.currentTarget.style.borderColor = PINK
@@ -1561,7 +1563,6 @@ function DetailPanel({ job, onSave, isSaved, isApplied, onApply }: {
   // javascript: URL as "valid").
   const rawApplyUrl    = job.applyUrl ?? job.linkedinUrl ?? null
   const applyUrl       = isSafeUrl(rawApplyUrl) ? rawApplyUrl : null
-  const half = Math.ceil(skills.length / 2)
   const emirateLabel = EMIRATES.find(e => e.value === job.emirate)?.label
 
   // Keep the primary action reachable while the candidate reads a long description:
@@ -1587,7 +1588,7 @@ function DetailPanel({ job, onSave, isSaved, isApplied, onApply }: {
   }, [job.id])
 
   const applyButton = (compact = false) => {
-    const cls = `inline-flex items-center gap-2 text-white font-sans text-sm font-bold rounded-lg transition-colors ${compact ? 'px-4 py-2' : 'px-5 py-2.5'}`
+    const cls = `inline-flex items-center gap-2 text-white font-sans text-sm font-semibold rounded-xl shadow-sm transition-all ${compact ? 'px-4 py-2' : 'px-5 py-2.5'}`
     const hover = {
       onMouseEnter: (e: React.MouseEvent<HTMLElement>) => { e.currentTarget.style.background = PINK_FILL_HOV },
       onMouseLeave: (e: React.MouseEvent<HTMLElement>) => { e.currentTarget.style.background = PINK_FILL },
@@ -1631,16 +1632,23 @@ function DetailPanel({ job, onSave, isSaved, isApplied, onApply }: {
   }
 
   return (
-    <div className="p-6 lg:p-8 max-w-[74ch]">
-      <div className="flex items-start justify-between gap-4 mb-6">
+    <div className="p-6 lg:p-9 max-w-[76ch]">
+      <div className="flex items-start justify-between gap-4 border-b border-slate-100 pb-6 mb-6">
         <div className="min-w-0">
-          <div className="flex items-center gap-2 mb-3">
-            <CompanyLogo logoUrl={job.companyLogoUrl} companyName={job.companyName} size="sm" />
-            <span className="text-sm font-semibold truncate" style={{ color: PINK }}>
-              {job.companyName}{job.locationUae ? ` · ${locationLabel(job.locationUae)}` : ''}{job.remoteUae && !/^remote/i.test(job.locationUae ?? '') ? ' · Remote' : ''}
-            </span>
+          <div className="flex items-center gap-2.5 mb-3">
+            <CompanyLogo logoUrl={job.companyLogoUrl} companyName={job.companyName} size="md" />
+            <div className="min-w-0">
+              <p className="text-sm font-semibold truncate" style={{ color: PINK }}>
+                {job.companyName}
+              </p>
+              <p className="text-xs text-slate-500 truncate">
+                {locationLabel(job.locationUae) || 'United Arab Emirates'}
+                {job.remoteUae && !/^remote/i.test(job.locationUae ?? '') ? ' · Remote UAE' : ''}
+                {(job.postedAt ?? job.createdAt) ? ` · ${relativeTime(job.postedAt ?? job.createdAt)}` : ''}
+              </p>
+            </div>
           </div>
-          <h1 className="text-3xl font-bold tracking-tight text-black leading-tight">{job.title}</h1>
+          <h1 className="font-display text-2xl lg:text-[1.85rem] font-bold tracking-[-0.02em] text-slate-900 leading-snug">{job.title}</h1>
         </div>
         <div ref={actionsRef} className="flex items-center gap-2 shrink-0 mt-1 flex-wrap justify-end">
           {/* Applied badge — shown above the button, never disables it */}
@@ -1653,7 +1661,7 @@ function DetailPanel({ job, onSave, isSaved, isApplied, onApply }: {
           {applyButton()}
           <button
             onClick={(e) => onSave(job.id, e)}
-            className="border rounded-lg p-2.5 transition-colors"
+            className="border rounded-xl p-2.5 transition-colors"
             aria-label={isSaved ? 'Remove from saved' : 'Save job'}
             style={isSaved ? { background: PINK_BG, borderColor: PINK_RING } : { borderColor: 'var(--border)', background: 'var(--surface)' }}
             onMouseEnter={e => { if (!isSaved) (e.currentTarget as HTMLButtonElement).style.background = 'var(--surface-2)' }}
@@ -1667,7 +1675,7 @@ function DetailPanel({ job, onSave, isSaved, isApplied, onApply }: {
       </div>
 
       {/* Pills — location + level first, salary only if present */}
-      <div className="flex flex-wrap gap-2 mb-8">
+      <div className="flex flex-wrap gap-2 mb-7">
         {/* Location */}
         {(emirateLabel || job.locationUae) && (
           <InfoPill loc>
@@ -1682,32 +1690,31 @@ function DetailPanel({ job, onSave, isSaved, isApplied, onApply }: {
         {/* Salary — shown as a highlight only when the employer listed one; otherwise a quiet, honest note */}
         {salary
           ? <InfoPill sal>{salary}</InfoPill>
-          : <span className="inline-flex items-center px-1 py-1.5 text-xs text-gray-500">Salary not listed by employer</span>}
+          : <span className="inline-flex items-center px-1.5 py-1.5 text-xs text-slate-400">Salary not disclosed</span>}
         {/* Badges */}
         {(job.visaType === 'free_visa' || job.visaType === 'employment_visa') && <InfoPill>Visa Provided</InfoPill>}
         {job.visaType === 'own_visa' && <InfoPill>Own Visa Required</InfoPill>}
         {job.visaType === 'visit_visa_accepted' && <InfoPill>Visit Visa OK</InfoPill>}
         {job.immediateJoiner && <InfoPill><Zap size={10} /> Immediate Joiner</InfoPill>}
         {job.remoteUae && <InfoPill>Remote UAE</InfoPill>}
+        {(job.source === 'ats' || job.source === 'oracle') && <InfoPill sal>Direct Employer</InfoPill>}
         {isLinkedIn && <InfoPill li>via LinkedIn</InfoPill>}
       </div>
 
       {skills.length > 0 && (
-        <>
-          <DSection>Core Stack</DSection>
-          <div className="grid grid-cols-2 gap-3 mb-8">
-            <div className="border border-[var(--border)] p-4 bg-[var(--surface-2)]">
-              <span className="block text-[11px] uppercase tracking-wider text-gray-500 mb-2">Required</span>
-              <span className="text-sm font-semibold text-black">{skills.slice(0, half).join(', ')}</span>
-            </div>
-            {skills.length > half && (
-              <div className="border border-[var(--border)] p-4 bg-[var(--surface-2)]">
-                <span className="block text-[11px] uppercase tracking-wider text-gray-500 mb-2">Additional</span>
-                <span className="text-sm font-semibold text-black">{skills.slice(half).join(', ')}</span>
-              </div>
-            )}
+        <div className="mb-8">
+          <DSection>Core Stack &amp; Skills</DSection>
+          <div className="flex flex-wrap gap-2">
+            {skills.map((skill) => (
+              <span
+                key={skill}
+                className="inline-flex items-center rounded-lg border border-slate-200/90 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700"
+              >
+                {skill}
+              </span>
+            ))}
           </div>
-        </>
+        </div>
       )}
 
       <JobDescriptionBlock job={job} />
@@ -1818,59 +1825,65 @@ const JobListItem = memo(function JobListItem({
         if (e.target !== e.currentTarget) return
         if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onClick(job) }
       }}
-      className="relative w-full cursor-pointer text-left px-4 py-5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--accent)]"
+      className="relative w-full cursor-pointer text-left px-4 py-4 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--accent)]"
       style={{ background: active ? PINK_BG : undefined }}
       onMouseEnter={e => { if (!active) e.currentTarget.style.background = 'var(--surface-2)' }}
       onMouseLeave={e => { if (!active) e.currentTarget.style.background = '' }}
     >
-      {active && <span className="absolute left-0 top-0 bottom-0 w-[3px]" style={{ background: PINK_FILL }} />}
-      <div className="flex items-center gap-2 mb-2">
+      {active && <span className="absolute left-0 top-1.5 bottom-1.5 w-[3.5px] rounded-r-full" style={{ background: PINK_FILL }} />}
+      <div className="flex items-center gap-2.5 mb-2">
         <CompanyLogo logoUrl={job.companyLogoUrl} companyName={job.companyName} size="sm" className="shrink-0" />
         <span className="text-xs font-semibold truncate" style={{ color: active ? PINK : 'var(--text-body)' }}>
           <HighlightText text={job.companyName} query={searchQuery} />
         </span>
         {isNew && (
-          <span className="shrink-0 rounded px-1.5 py-px text-[11px] font-bold uppercase tracking-wider text-white" style={{ background: PINK_FILL }}>New</span>
+          <span className="shrink-0 inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-emerald-700 ring-1 ring-inset ring-emerald-200">
+            <span className="h-1 w-1 rounded-full bg-emerald-500" />
+            New
+          </span>
         )}
-        <span className="ml-auto text-xs text-gray-500 shrink-0">{postedAgo}</span>
+        <span className="ml-auto text-[11px] font-medium text-slate-400 shrink-0 tabular-nums">{postedAgo}</span>
         {/* Save toggle — stopPropagation prevents the card click from firing */}
         <button
           onClick={(e) => onSave(job.id, e)}
-          className="shrink-0 rounded p-0.5 transition-colors hover:bg-gray-100"
+          className="shrink-0 rounded-md p-1 transition-colors hover:bg-slate-200/70"
           aria-label={isSaved ? 'Remove from saved' : 'Save job'}
         >
           {isSaved
-            ? <BookmarkCheck size={13} style={{ color: PINK }} />
-            : <Bookmark size={13} className="text-gray-300" />}
+            ? <BookmarkCheck size={14} style={{ color: PINK }} />
+            : <Bookmark size={14} className="text-slate-300 hover:text-slate-500" />}
         </button>
       </div>
-      <p className="font-bold text-sm text-black leading-snug mb-2.5">
+      <p className="font-display font-semibold text-[15px] text-slate-900 leading-snug mb-2">
         <HighlightText text={job.title} query={searchQuery} />
       </p>
       <div className="flex items-center justify-between gap-2">
-        <span className="text-xs text-gray-500 truncate">
-          {skills.length ? skills.join(', ') : (locationLabel(job.locationUae) || 'UAE')}
+        <span className="text-xs text-slate-500 truncate">
+          {skills.length ? skills.join(' · ') : (locationLabel(job.locationUae) || 'UAE')}
         </span>
         <div className="flex items-center gap-1.5 shrink-0">
           {isApplied && (
-            <span className="text-[11px] uppercase tracking-wider font-bold text-emerald-600 flex items-center gap-0.5">
+            <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10.5px] font-semibold text-emerald-700 flex items-center gap-0.5">
               <svg width="9" height="9" viewBox="0 0 12 12" fill="none"><path d="M2 6.5L4.8 9L10 3" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/></svg>
               Applied
             </span>
           )}
+          {(job.source === 'ats' || job.source === 'oracle') && (
+            <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700">Direct</span>
+          )}
           {isLinkedIn && (
-            <span className="text-[11px] uppercase tracking-wider font-bold" style={{ color: '#0A66C2' }}>LinkedIn</span>
+            <span className="rounded-full bg-[#0A66C2]/10 px-2 py-0.5 text-[10px] font-semibold text-[#0A66C2]">LinkedIn</span>
           )}
           {job.remoteUae && !/^remote/i.test(job.locationUae ?? '') && (
-            <span className="text-[11px] uppercase tracking-wider font-bold" style={{ color: PINK }}>Remote</span>
+            <span className="rounded-full px-2 py-0.5 text-[10px] font-semibold" style={{ background: PINK_BG, color: PINK }}>Remote</span>
           )}
           {job.immediateJoiner && (
-            <span className="text-[11px] uppercase tracking-wider text-amber-600 font-bold">Now</span>
+            <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-700">Immediate</span>
           )}
           {sal
-            ? <span className="text-[11px] font-bold" style={{ color: active ? PINK : 'var(--text)' }}>{sal}</span>
+            ? <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10.5px] font-semibold text-emerald-700">{sal}</span>
             : metaFallback
-              ? <span className="text-xs text-gray-500 truncate max-w-[130px]">{metaFallback}</span>
+              ? <span className="text-[11px] font-medium text-slate-500 truncate max-w-[135px]">{metaFallback}</span>
               : null
           }
         </div>
@@ -1905,7 +1918,7 @@ function InfoPill({ children, accent, loc, sal, li }: { children: React.ReactNod
 }
 
 function DSection({ children }: { children: React.ReactNode }) {
-  return <h2 className="text-xs font-bold uppercase tracking-wider text-black mb-3 pb-2 border-b border-[var(--border)]">{children}</h2>
+  return <h2 className="font-display text-sm font-bold tracking-tight text-slate-900 mb-3 pb-2 border-b border-slate-100">{children}</h2>
 }
 
 function JobDescriptionBlock({ job }: { job: Job }) {
@@ -1930,8 +1943,8 @@ function JobDescriptionBlock({ job }: { job: Job }) {
             {s.items.length === 1 ? <p className="prose-job">{s.items[0]}</p> : (
               <ul className="space-y-3">
                 {s.items.map((item, i) => (
-                  <li key={i} className="flex items-start gap-3 text-sm text-gray-700 leading-relaxed">
-                    <span className="font-bold mt-0.5 shrink-0" style={{ color: PINK }}>→</span>{item}
+                  <li key={i} className="flex items-start gap-3 text-[14.5px] text-slate-700 leading-relaxed">
+                    <span className="mt-2 h-1.5 w-1.5 rounded-full shrink-0 opacity-75" style={{ background: PINK }} />{item}
                   </li>
                 ))}
               </ul>

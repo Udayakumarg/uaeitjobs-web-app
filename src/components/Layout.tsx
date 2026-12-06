@@ -12,10 +12,10 @@ const STACK_LINKS = SEO_HUBS.slice(8, 18)
 const COMBO_LINKS = SEO_HUBS.slice(18, 24)
 
 const navClass = ({ isActive }: { isActive: boolean }) =>
-  `inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium tracking-tight transition ${
+  `inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[13.5px] font-medium tracking-tight transition-colors ${
     isActive
-      ? 'bg-pink-50 text-pink-700 ring-1 ring-inset ring-pink-100'
-      : 'text-slate-600 hover:bg-slate-100 hover:text-slate-950'
+      ? 'bg-pink-50 text-pink-700 ring-1 ring-inset ring-pink-200/70'
+      : 'text-slate-600 hover:bg-slate-100/80 hover:text-slate-950'
   }`
 
 export function Layout() {
@@ -61,25 +61,25 @@ export function Layout() {
           type="button"
           onClick={() => setHubsOpen((v) => !v)}
           aria-expanded={hubsOpen}
-          className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium tracking-tight transition ${
+          className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[13.5px] font-medium tracking-tight transition-colors ${
             hubsOpen
-              ? 'bg-pink-50 text-pink-700 ring-1 ring-inset ring-pink-100'
-              : 'text-slate-600 hover:bg-slate-100 hover:text-slate-950'
+              ? 'bg-pink-50 text-pink-700 ring-1 ring-inset ring-pink-200/70'
+              : 'text-slate-600 hover:bg-slate-100/80 hover:text-slate-950'
           }`}
         >
           <Compass className="h-4 w-4" />
           Explore UAE
-          <ChevronDown className={`h-3.5 w-3.5 transition-transform ${hubsOpen ? 'rotate-180' : ''}`} />
+          <ChevronDown className={`h-3.5 w-3.5 transition-transform duration-150 ${hubsOpen ? 'rotate-180' : ''}`} />
         </button>
         {hubsOpen && (
-          <div className="absolute left-0 top-full mt-2 w-[540px] rounded-xl border border-slate-200 bg-white p-5 shadow-xl z-50">
+          <div className="absolute left-0 top-full mt-2.5 w-[560px] rounded-2xl border border-slate-200/90 bg-white p-5 shadow-[var(--shadow-elevated)] z-50">
             <div className="grid grid-cols-3 gap-5">
               <div>
-                <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">By Emirate</p>
-                <ul className="mt-2 space-y-1">
+                <p className="px-2 text-[10.5px] font-bold uppercase tracking-[0.14em] text-slate-400">By Emirate</p>
+                <ul className="mt-2 space-y-0.5">
                   {EMIRATE_LINKS.map((h) => (
                     <li key={h.slug}>
-                      <Link to={`/jobs/${h.slug}`} className="block rounded px-2 py-1 text-xs font-medium text-slate-700 hover:bg-pink-50 hover:text-pink-700">
+                      <Link to={`/jobs/${h.slug}`} className="block rounded-lg px-2 py-1.5 text-xs font-medium text-slate-700 transition-colors hover:bg-pink-50 hover:text-pink-700">
                         {h.label}
                       </Link>
                     </li>
@@ -87,11 +87,11 @@ export function Layout() {
                 </ul>
               </div>
               <div>
-                <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">By Stack</p>
-                <ul className="mt-2 space-y-1">
+                <p className="px-2 text-[10.5px] font-bold uppercase tracking-[0.14em] text-slate-400">By Stack</p>
+                <ul className="mt-2 space-y-0.5">
                   {STACK_LINKS.map((h) => (
                     <li key={h.slug}>
-                      <Link to={`/jobs/${h.slug}`} className="block rounded px-2 py-1 text-xs font-medium text-slate-700 hover:bg-pink-50 hover:text-pink-700">
+                      <Link to={`/jobs/${h.slug}`} className="block rounded-lg px-2 py-1.5 text-xs font-medium text-slate-700 transition-colors hover:bg-pink-50 hover:text-pink-700">
                         {h.label}
                       </Link>
                     </li>
@@ -99,18 +99,18 @@ export function Layout() {
                 </ul>
               </div>
               <div>
-                <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Popular Searches</p>
-                <ul className="mt-2 space-y-1">
+                <p className="px-2 text-[10.5px] font-bold uppercase tracking-[0.14em] text-slate-400">Popular Hubs</p>
+                <ul className="mt-2 space-y-0.5">
                   {COMBO_LINKS.map((h) => (
                     <li key={h.slug}>
-                      <Link to={`/jobs/${h.slug}`} className="block rounded px-2 py-1 text-xs font-medium text-slate-700 hover:bg-pink-50 hover:text-pink-700">
+                      <Link to={`/jobs/${h.slug}`} className="block rounded-lg px-2 py-1.5 text-xs font-medium text-slate-700 transition-colors hover:bg-pink-50 hover:text-pink-700">
                         {h.label}
                       </Link>
                     </li>
                   ))}
                 </ul>
-                <div className="mt-3 border-t border-slate-100 pt-2">
-                  <Link to="/companies" className="block rounded px-2 py-1 text-xs font-semibold text-pink-700 hover:bg-pink-50">
+                <div className="mt-3 border-t border-slate-100 pt-2.5">
+                  <Link to="/companies" className="block rounded-lg px-2 py-1.5 text-xs font-semibold text-pink-700 transition-colors hover:bg-pink-50">
                     All Hiring Companies →
                   </Link>
                 </div>
@@ -182,11 +182,11 @@ export function Layout() {
     <div className="flex min-h-screen flex-col">
       <Toasts />
 
-      <header className="sticky top-0 z-40 border-b border-slate-200/70 bg-white/85 backdrop-blur-md">
-        <Container className="flex items-center justify-between py-3.5">
+      <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/90 backdrop-blur-lg">
+        <Container className="flex h-16 items-center justify-between">
           <Link
             to="/"
-            className="flex items-center"
+            className="flex items-center transition-opacity hover:opacity-90"
             onClick={() => setOpen(false)}
             aria-label="uaeitjobs home"
           >
@@ -207,7 +207,7 @@ export function Layout() {
               <>
                 <Link
                   to="/account"
-                  className="inline-flex items-center gap-2 rounded-full bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-200 hover:text-slate-950"
+                  className="inline-flex items-center gap-2 rounded-full border border-slate-200/80 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:border-slate-300 hover:bg-slate-100 hover:text-slate-950"
                 >
                   {user.avatarUrl ? (
                     <img
@@ -227,9 +227,9 @@ export function Layout() {
             ) : (
               <>
                 <Button variant="ghost" size="sm" onClick={() => navigate('/login')}>
-                  <LogIn className="h-4 w-4" /> Sign in
+                  <LogIn className="h-3.5 w-3.5" /> Sign in
                 </Button>
-                <Button size="sm" onClick={() => navigate('/register')}>
+                <Button variant="accent" size="sm" onClick={() => navigate('/register')}>
                   Get started
                 </Button>
               </>
@@ -292,23 +292,27 @@ export function Layout() {
       </main>
 
       {/* ───── Footer ───────────────────────────────────────────── */}
-      <footer className="mt-auto border-t border-slate-200/70 bg-white/60">
-        <Container className="py-12">
-          <div className="grid gap-8 md:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1fr_1fr_1fr]">
+      <footer className="mt-auto border-t border-slate-200 bg-[var(--surface-2)]">
+        <Container className="py-14">
+          <div className="grid gap-10 md:grid-cols-2 lg:grid-cols-[1.6fr_1fr_1fr_1fr_1fr]">
             <div>
               <Link to="/" className="inline-flex items-center" aria-label="uaeitjobs home">
                 <img
                   src="/logo-full.png"
                   alt="UAEITJOBS.com — Connecting IT Talent with Opportunities"
-                  className="h-16 w-auto"
+                  className="h-14 w-auto"
                   loading="lazy"
                   decoding="async"
                 />
               </Link>
-              <p className="mt-4 max-w-sm text-sm leading-6 text-slate-600">
-                UAE-focused IT and technology hiring. Verified employers, curated roles, faster
-                shortlists.
+              <p className="mt-4 max-w-xs text-sm leading-6 text-slate-600">
+                Dedicated to UAE software, cloud, data, cybersecurity, and product hiring. Direct
+                career-page links and curated employer listings across all seven emirates.
               </p>
+              <div className="mt-4 inline-flex items-center gap-2 rounded-full border border-slate-200/90 bg-white px-3 py-1 text-[11px] font-semibold text-slate-600 shadow-2xs">
+                <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                Refreshed continuously · UAE Tech Only
+              </div>
             </div>
 
             <div>

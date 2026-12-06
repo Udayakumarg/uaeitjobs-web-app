@@ -4,19 +4,19 @@ export type ThemeMode = 'light' | 'dark' | 'system'
 export type Accent = 'pink' | 'blue' | 'teal' | 'green' | 'graphite'
 
 export const ACCENTS: { key: Accent; label: string; swatch: string }[] = [
-  { key: 'pink', label: 'Rose', swatch: '#be185d' },
-  { key: 'blue', label: 'Blue', swatch: '#1d4ed8' },
+  { key: 'blue', label: 'Cobalt', swatch: '#1d4ed8' },
   { key: 'teal', label: 'Teal', swatch: '#0f766e' },
-  { key: 'green', label: 'Green', swatch: '#15803d' },
-  { key: 'graphite', label: 'Graphite', swatch: '#334155' },
+  { key: 'graphite', label: 'Slate', swatch: '#334155' },
+  { key: 'green', label: 'Emerald', swatch: '#15803d' },
+  { key: 'pink', label: 'Rose', swatch: '#be185d' },
 ]
 
 // Accents renamed or retired in an earlier release; map saved choices to the closest current one.
-const LEGACY_ACCENTS: Record<string, Accent> = { indigo: 'blue', emerald: 'green', orange: 'pink' }
+const LEGACY_ACCENTS: Record<string, Accent> = { indigo: 'blue', emerald: 'green', orange: 'blue' }
 
 const MODE_KEY = 'uaeitjobs.theme'
 const ACCENT_KEY = 'uaeitjobs.accent'
-const THEME_COLOR = { light: '#4338ca', dark: '#0b1220' }
+const THEME_COLOR = { light: '#1d4ed8', dark: '#090f1d' }
 
 function read<T extends string>(key: string, allowed: readonly T[], fallback: T): T {
   try {
@@ -31,9 +31,9 @@ function readAccent(): Accent {
   try {
     const saved = localStorage.getItem(ACCENT_KEY) ?? ''
     if (ACCENTS.some((a) => a.key === saved)) return saved as Accent
-    return LEGACY_ACCENTS[saved] ?? 'pink'
+    return LEGACY_ACCENTS[saved] ?? 'blue'
   } catch {
-    return 'pink'
+    return 'blue'
   }
 }
 
@@ -63,7 +63,7 @@ interface ThemeState {
 }
 
 export const useThemeStore = create<ThemeState>((set, get) => ({
-  mode: read<ThemeMode>(MODE_KEY, ['light', 'dark', 'system'], 'system'),
+  mode: read<ThemeMode>(MODE_KEY, ['light', 'dark', 'system'], 'light'),
   accent: readAccent(),
   setMode: (mode) => {
     write(MODE_KEY, mode)

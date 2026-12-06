@@ -1,28 +1,41 @@
 @import "tailwindcss";
 
 :root {
+  --font-display: 'Plus Jakarta Sans', 'Inter', ui-sans-serif, system-ui, -apple-system, sans-serif;
   --font-mono: 'JetBrains Mono', 'Fira Code', 'Courier New', monospace;
   --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, sans-serif;
-  --accent: #BE185D;
-  --accent-hover: #9D174D;
-  --accent-fill: #BE185D;
-  --accent-fill-hover: #9D174D;
-  --accent-soft: #FDF2F8;
-  --accent-ring: #FBCFE8;
-  --border: #E5E7EB;
-  --border-strong: #D1D5DB;
-  --bg-subtle: #FAFAFA;
-  --surface: #ffffff;
-  --surface-2: #FAFAFA;
-  --surface-3: #F3F4F6;
-  --text: #000000;
-  --text-body: #374151;
-  --text-muted: #6B7280;
-  --pill-green: #065F46;
+  --accent: #1D4ED8;
+  --accent-hover: #1E40AF;
+  --accent-fill: #1D4ED8;
+  --accent-fill-hover: #1E40AF;
+  --accent-soft: #EFF6FF;
+  --accent-ring: #BFDBFE;
+  --color-pink-50: #EFF6FF;
+  --color-pink-100: #DBEAFE;
+  --color-pink-200: #BFDBFE;
+  --color-pink-300: #93C5FD;
+  --color-pink-400: #60A5FA;
+  --color-pink-500: #3B82F6;
+  --color-pink-600: #2563EB;
+  --color-pink-700: #1D4ED8;
+  --color-pink-800: #1E40AF;
+  --color-pink-900: #1E3A8A;
+  --border: #E2E8F0;
+  --border-strong: #CBD5E1;
+  --bg-subtle: #F8FAFC;
+  --surface: #FFFFFF;
+  --surface-2: #F8FAFC;
+  --surface-3: #F1F5F9;
+  --text: #0F172A;
+  --text-body: #334155;
+  --text-muted: #64748B;
+  --pill-green: #047857;
   --pill-blue: #0A66C2;
+  --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.04), 0 4px 16px -4px rgba(15, 23, 42, 0.06);
+  --shadow-elevated: 0 4px 12px rgba(15, 23, 42, 0.06), 0 16px 32px -12px rgba(15, 23, 42, 0.12);
 
   font-family: var(--font-sans);
-  font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11', 'ss01';
+  font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
   color: var(--text);
   background: var(--surface);
   font-synthesis: none;
@@ -35,6 +48,10 @@
 html { scroll-behavior: smooth; }
 body { margin: 0; min-width: 320px; background: var(--surface); color: var(--text); }
 
+h1, h2, h3, .font-display {
+  font-family: var(--font-display);
+}
+
 button, input, select, textarea { font: inherit; }
 input, select, textarea { color: inherit; }
 button { cursor: pointer; }
@@ -44,10 +61,10 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 }
 
 /* Scrollbars */
-*::-webkit-scrollbar { width: 5px; height: 5px; }
+*::-webkit-scrollbar { width: 6px; height: 6px; }
 *::-webkit-scrollbar-track { background: transparent; }
-*::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 0; }
-*::-webkit-scrollbar-thumb:hover { background: #9CA3AF; }
+*::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 999px; }
+*::-webkit-scrollbar-thumb:hover { background: #94A3B8; }
 
 /* Prevent native browser dropdown caret alongside custom SVG chevron */
 select.appearance-none {
@@ -59,25 +76,32 @@ select.appearance-none::-ms-expand {
   display: none;
 }
 
-/* Custom square checkboxes */
+/* Custom crisp rounded checkboxes */
 input[type="checkbox"] {
   appearance: none;
-  width: 0.9rem;
-  height: 0.9rem;
-  border: 1px solid var(--text);
-  border-radius: 0;
+  width: 0.95rem;
+  height: 0.95rem;
+  border: 1.5px solid var(--border-strong);
+  border-radius: 4px;
+  background: var(--surface);
   cursor: pointer;
   display: grid;
   place-content: center;
   flex-shrink: 0;
+  transition: border-color 120ms ease, background-color 120ms ease;
+}
+input[type="checkbox"]:checked {
+  border-color: var(--accent-fill);
+  background: var(--accent-fill);
 }
 input[type="checkbox"]::before {
   content: "";
-  width: 0.55em;
-  height: 0.55em;
+  width: 0.52em;
+  height: 0.52em;
   transform: scale(0);
-  transition: 100ms transform ease-in-out;
-  box-shadow: inset 1em 1em var(--accent);
+  transition: 110ms transform ease-in-out;
+  clip-path: polygon(14% 44%, 0 65%, 50% 100%, 100% 16%, 80% 0%, 43% 62%);
+  background: #ffffff;
 }
 input[type="checkbox"]:checked::before { transform: scale(1); }
 
@@ -114,18 +138,24 @@ input[type="checkbox"]:checked::before { transform: scale(1); }
 /* Hero (Landing only) */
 .hero-stage {
   position: relative;
-  background: linear-gradient(140deg, #050a18 0%, #0b1020 45%, #0d0b2a 100%);
-  overflow: hidden; isolation: isolate;
+  background:
+    radial-gradient(920px 520px at 82% -10%, rgba(37, 99, 235, 0.28), transparent 62%),
+    radial-gradient(720px 420px at 12% 100%, rgba(14, 165, 233, 0.14), transparent 58%),
+    linear-gradient(155deg, #060B18 0%, #0B132B 52%, #0F1D3A 100%);
+  overflow: hidden;
+  isolation: isolate;
 }
 .hero-stage::before {
   content: ''; position: absolute; inset: 0;
-  background-image: linear-gradient(rgba(255,255,255,0.04) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.04) 1px, transparent 1px);
-  background-size: 56px 56px;
-  mask-image: radial-gradient(900px 480px at 30% 40%, black, transparent 70%);
+  background-image:
+    linear-gradient(rgba(255,255,255,0.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,255,255,0.035) 1px, transparent 1px);
+  background-size: 48px 48px;
+  mask-image: radial-gradient(960px 540px at 38% 35%, black, transparent 74%);
   pointer-events: none;
 }
 .gradient-text {
-  background: linear-gradient(120deg, #93c5fd 0%, #ffffff 55%, #bfdbfe 100%);
+  background: linear-gradient(115deg, #60A5FA 0%, #E0F2FE 48%, #93C5FD 100%);
   -webkit-background-clip: text; background-clip: text; color: transparent;
 }
 
@@ -146,13 +176,33 @@ input[type="checkbox"]:checked::before { transform: scale(1); }
 /* Prose for job descriptions */
 .prose-job { color: var(--text-body); line-height: 1.75; font-size: 0.9375rem; }
 .prose-job strong { color: var(--text); font-weight: 600; }
-.prose-job h3 { color: var(--text); font-family: var(--font-sans); font-size: 0.8125rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; margin-top: 2rem; margin-bottom: 0.75rem; padding-bottom: 0.5rem; border-bottom: 1px solid var(--border); }
+.prose-job h3 {
+  color: var(--text);
+  font-family: var(--font-display);
+  font-size: 0.9375rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  margin-top: 1.85rem;
+  margin-bottom: 0.75rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 1px solid var(--border);
+}
 .prose-job h3:first-child { margin-top: 0; }
-.prose-job p { margin-bottom: 0.75rem; }
+.prose-job p { margin-bottom: 0.85rem; }
 .prose-job p:last-child { margin-bottom: 0; }
-.prose-job ul { margin: 0.25rem 0 0.75rem 0; padding: 0; list-style: none; display: grid; gap: 0.5rem; }
-.prose-job li { position: relative; padding-left: 1.5rem; }
-.prose-job li::before { content: "→"; position: absolute; left: 0; top: 0; color: var(--accent); font-size: 0.8125rem; }
+.prose-job ul { margin: 0.35rem 0 0.95rem 0; padding: 0; list-style: none; display: grid; gap: 0.55rem; }
+.prose-job li { position: relative; padding-left: 1.35rem; }
+.prose-job li::before {
+  content: "";
+  position: absolute;
+  left: 0.15rem;
+  top: 0.62rem;
+  width: 0.375rem;
+  height: 0.375rem;
+  border-radius: 999px;
+  background: var(--accent);
+  opacity: 0.75;
+}
 
 /* -- Themes ---------------------------------------------------------------
    Dark mode inverts Tailwind's slate/gray scales through their CSS variables,
@@ -195,9 +245,23 @@ html[data-theme='dark'] .text-black { color: var(--text); }
 html[data-theme='dark'] .hover\:text-black:hover { color: var(--text); }
 html[data-theme='dark'] .logo-mute { filter: grayscale(1) opacity(0.7) invert(0.9); }
 
-/* Accent palettes. Tailwind's pink scale is the default brand colour, so each accent re-points it.
+/* Accent palettes. Cobalt (blue) is the executive default; each accent remaps the brand scale.
    --accent       text, borders and icons (deep in light mode, light in dark mode)
    --accent-fill  solid backgrounds that carry white text (AA contrast in both themes) */
+html[data-accent='pink'] {
+  --accent: #be185d; --accent-hover: #9d174d; --accent-fill: #be185d; --accent-fill-hover: #9d174d;
+  --accent-soft: #fdf2f8; --accent-ring: #fbcfe8;
+  --color-pink-50: #fdf2f8;
+  --color-pink-100: #fce7f3;
+  --color-pink-200: #fbcfe8;
+  --color-pink-300: #f9a8d4;
+  --color-pink-400: #f472b6;
+  --color-pink-500: #ec4899;
+  --color-pink-600: #db2777;
+  --color-pink-700: #be185d;
+  --color-pink-800: #9d174d;
+  --color-pink-900: #831843;
+}
 html[data-accent='blue'] {
   --accent: #1d4ed8; --accent-hover: #1e40af; --accent-fill: #1d4ed8; --accent-fill-hover: #1e40af;
   --accent-soft: #eff6ff; --accent-ring: #bfdbfe;
@@ -255,8 +319,7 @@ html[data-accent='graphite'] {
   --color-pink-900: #0f172a;
 }
 
-/* Dark theme: one block per accent (pink is the default when no accent is set). */
-html[data-theme='dark']:not([data-accent]),
+/* Dark theme: one block per accent (Cobalt/blue is the default when no accent is set). */
 html[data-theme='dark'][data-accent='pink'] {
   --accent: #f472b6; --accent-hover: #f9a8d4; --accent-fill: #be185d; --accent-fill-hover: #db2777;
   --accent-soft: color-mix(in srgb, #be185d 18%, var(--surface));
@@ -268,6 +331,7 @@ html[data-theme='dark'][data-accent='pink'] {
   --color-pink-400: #f472b6; --color-pink-500: #f472b6; --color-pink-600: #f472b6; --color-pink-700: #f472b6;
   --color-pink-800: #f9a8d4; --color-pink-900: #fbcfe8;
 }
+html[data-theme='dark']:not([data-accent]),
 html[data-theme='dark'][data-accent='blue'] {
   --accent: #60a5fa; --accent-hover: #93c5fd; --accent-fill: #1d4ed8; --accent-fill-hover: #2563eb;
   --accent-soft: color-mix(in srgb, #1d4ed8 18%, var(--surface));
