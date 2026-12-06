@@ -1,7 +1,6 @@
 import {
   ArrowRight,
   Award,
-  BarChart3,
   BriefcaseBusiness,
   Building2,
   CheckCircle2,
@@ -14,6 +13,7 @@ import {
   LineChart,
   MapPin,
   Search,
+  Server,
   Shield,
   Sparkles,
   TrendingUp,
@@ -44,7 +44,7 @@ const CATEGORIES = [
   { icon: Database,    label: 'Data & AI',             sub: 'ML · Analytics · BI',        to: '/jobs/data-ml'        },
   { icon: Shield,      label: 'Cybersecurity',         sub: 'SOC · GRC · AppSec',         to: '/jobs/security'       },
   { icon: LayoutGrid,  label: 'Product & Design',      sub: 'PM · UX · UI',               to: '/jobs/product-design' },
-  { icon: BarChart3,   label: 'IT & Infrastructure',   sub: 'SysAdmin · Networks',        to: '/jobs/it-support'     },
+  { icon: Server,      label: 'IT & Infrastructure',   sub: 'SysAdmin · Networks',        to: '/jobs/it-support'     },
 ]
 
 const LOCATION_HUBS = [
@@ -182,13 +182,22 @@ export default function Landing() {
 
               {/* CTAs */}
               <div className="mt-8 flex flex-wrap items-center gap-3">
+                <Link to="/jobs">
+                  <Button
+                    size="lg"
+                    className="border-0 text-white"
+                    style={{ background: PINK_FILL }}
+                  >
+                    Browse open roles <ArrowRight size={16} />
+                  </Button>
+                </Link>
                 <Link to="/register">
-                  <Button size="lg" className="bg-white !text-slate-950 hover:bg-slate-100">
-                    Create free account <ArrowRight size={16} />
+                  <Button size="lg" variant="ghost" className="border border-white/15 !text-white hover:bg-white/10">
+                    Create free account
                   </Button>
                 </Link>
                 <Link to="/register?type=hr">
-                  <Button size="lg" variant="ghost" className="border border-white/15 !text-white hover:bg-white/5">
+                  <Button size="lg" variant="ghost" className="border border-white/15 !text-slate-300 hover:bg-white/5 hover:!text-white">
                     I'm hiring
                   </Button>
                 </Link>
@@ -245,21 +254,12 @@ export default function Landing() {
                 </div>
 
                 <div className="flex gap-2">
-                  <button
-                    className="flex-1 rounded-lg py-2 font-sans text-xs font-bold text-white transition"
-                    style={{ background: PINK_FILL }}
-                    onMouseEnter={e => ((e.currentTarget as HTMLButtonElement).style.background = PINK_FILL_HOV)}
-                    onMouseLeave={e => ((e.currentTarget as HTMLButtonElement).style.background = PINK_FILL)}
-                    onClick={() => navigate('/jobs')}
+                  <Link
+                    to="/jobs"
+                    className="flex-1 rounded-lg border border-white/15 bg-white/5 py-2 text-center font-sans text-xs font-semibold text-white transition hover:bg-white/10"
                   >
-                    Apply in one click
-                  </button>
-                  <button
-                    className="rounded-lg border border-white/15 px-3 py-2 font-sans text-xs font-bold text-white transition hover:bg-white/10"
-                    onClick={() => navigate('/jobs')}
-                  >
-                    Save
-                  </button>
+                    Browse live roles →
+                  </Link>
                 </div>
               </div>
             </div>
@@ -272,7 +272,7 @@ export default function Landing() {
         <div className="grid gap-px rounded-xl border border-[var(--border)] bg-[var(--border)] shadow-sm overflow-hidden sm:grid-cols-3">
           {[
             { icon: BriefcaseBusiness, label: 'Active roles',      value: stats.totalJobs ? stats.totalJobs.toLocaleString() : '—' },
-            { icon: Building2,         label: 'Hiring companies',   value: stats.companies ? stats.companies.toLocaleString() : '—' },
+            { icon: Building2,         label: 'Employers hiring',   value: stats.companies ? stats.companies.toLocaleString() : '—' },
             { icon: Globe2,            label: 'Job sources',        value: sources.length ? String(sources.length) : '—' },
           ].map(({ icon: Icon, label, value }) => (
             <div key={label} className="flex items-center gap-4 bg-white px-6 py-5">
@@ -437,7 +437,7 @@ export default function Landing() {
                   </li>
                 ))}
               </ol>
-              <Link to="/register?type=hr" className="mt-7 inline-flex items-center gap-2 rounded-lg bg-white px-4 py-2.5 font-sans text-sm font-bold text-black transition hover:bg-slate-100">
+              <Link to="/register?type=hr" className="mt-7 inline-flex items-center gap-2 rounded-lg border border-slate-700 bg-slate-900 px-4 py-2.5 font-sans text-sm font-bold text-white transition hover:bg-slate-800">
                 Start hiring <ArrowRight size={15} />
               </Link>
             </div>
@@ -493,7 +493,7 @@ export default function Landing() {
                             <MapPin size={11} /> {locationLabel(job.locationUae)}
                           </span>
                         )}
-                        {job.remoteUae && (
+                        {job.remoteUae && !/^remote/i.test(job.locationUae ?? '') && (
                           <span className="text-[11px] font-bold uppercase tracking-wider" style={{ color: PINK }}>Remote</span>
                         )}
                       </div>
@@ -551,7 +551,7 @@ export default function Landing() {
               <div className="grid grid-cols-2 gap-3">
                 {[
                   { label: 'Open roles', value: stats.totalJobs ? stats.totalJobs.toLocaleString() : '—', sub: 'across all sources' },
-                  { label: 'Hiring companies', value: stats.companies ? stats.companies.toLocaleString() : '—', sub: 'in the directory' },
+                  { label: 'Employers hiring', value: stats.companies ? stats.companies.toLocaleString() : '—', sub: 'with active roles' },
                 ].map(({ label, value, sub }) => (
                   <div key={label} className="rounded-xl border border-[var(--border)] bg-[var(--surface-2)] p-5">
                     <p className="text-xs font-medium text-gray-500">{label}</p>

@@ -294,7 +294,7 @@ export function Layout() {
       {/* ───── Footer ───────────────────────────────────────────── */}
       <footer className="mt-auto border-t border-slate-200/70 bg-white/60">
         <Container className="py-12">
-          <div className="grid gap-8 md:grid-cols-[1.4fr_1fr_1fr_1fr_1fr]">
+          <div className="grid gap-8 md:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1fr_1fr_1fr]">
             <div>
               <Link to="/" className="inline-flex items-center" aria-label="uaeitjobs home">
                 <img
@@ -386,7 +386,7 @@ export function Layout() {
 
             <div>
               <p className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-500">
-                For employers
+                Employers &amp; Company
               </p>
               <ul className="mt-4 grid gap-2 text-sm">
                 <li>
@@ -410,14 +410,6 @@ export function Layout() {
                     LinkedIn import
                   </Link>
                 </li>
-              </ul>
-            </div>
-
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-500">
-                Company
-              </p>
-              <ul className="mt-4 grid gap-2 text-sm">
                 <li>
                   <Link to="/contact" className="text-slate-700 hover:text-pink-700">
                     Contact
@@ -434,13 +426,8 @@ export function Layout() {
                   </a>
                 </li>
                 <li>
-                  <a href="mailto:hello@uaeitjobs.com?subject=Privacy%20enquiry" className="text-slate-700 hover:text-pink-700">
-                    Privacy
-                  </a>
-                </li>
-                <li>
-                  <a href="mailto:hello@uaeitjobs.com?subject=Terms%20enquiry" className="text-slate-700 hover:text-pink-700">
-                    Terms
+                  <a href="mailto:hello@uaeitjobs.com?subject=Privacy%20%26%20Terms%20enquiry" className="text-slate-700 hover:text-pink-700">
+                    Privacy &amp; Terms
                   </a>
                 </li>
               </ul>

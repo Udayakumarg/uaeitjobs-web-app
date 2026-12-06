@@ -1,6 +1,7 @@
-import { Building2, ExternalLink, Plus, Search, ShieldCheck, Star } from 'lucide-react'
+import { Building2, ExternalLink, Plus, Search, ShieldCheck } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { CompanyLogo } from '../../components/CompanyLogo'
 import { Badge, Button, Card, Container, EmptyState, Select } from '../../components/ui'
 import { useToastStore } from '../../components/Toast'
 import { useDocumentMeta } from '../../hooks/useDocumentMeta'
@@ -211,29 +212,33 @@ export default function CompaniesDirectory() {
 function CompanyCard({ c }: { c: HiringCompany }) {
   return (
     <article className="group relative flex flex-col rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:border-pink-200 hover:shadow-md">
-      {c.featured ? (
-        <Star className="absolute right-4 top-4 h-4 w-4 fill-amber-400 stroke-amber-500" aria-label="Featured" />
-      ) : null}
-
       <Link to={`/companies/${c.slug}`} className="flex-1">
-        <h2 className="pr-6 text-lg font-semibold tracking-tight text-slate-950 group-hover:text-pink-700">
-          {c.name}
-        </h2>
-        <div className="mt-1 flex flex-wrap gap-x-2 gap-y-1 text-xs text-slate-500">
-          {c.city ? <span>{c.city}</span> : null}
-          {c.city && c.category ? <span aria-hidden="true">·</span> : null}
-          {c.category ? <span>{c.category}</span> : null}
+        <div className="flex items-start gap-3">
+          <CompanyLogo companyName={c.name} size="sm" className="mt-0.5" />
+          <div className="min-w-0 flex-1">
+            <h2 className="truncate text-lg font-semibold tracking-tight text-slate-950 group-hover:text-pink-700">
+              {c.name}
+            </h2>
+            <div className="mt-0.5 flex flex-wrap gap-x-2 gap-y-1 text-xs text-slate-500">
+              {c.city ? <span>{c.city}</span> : null}
+              {c.city && c.category ? <span aria-hidden="true">·</span> : null}
+              {c.category ? <span>{c.category}</span> : null}
+            </div>
+          </div>
         </div>
         {c.description ? (
           <p className="mt-3 line-clamp-2 text-sm text-slate-600">{c.description}</p>
         ) : null}
       </Link>
 
-      <div className="mt-4 flex items-center justify-between gap-2">
+      <div className="mt-4 flex items-center justify-between gap-2 pt-3 border-t border-slate-100">
         <div className="flex flex-wrap items-center gap-2">
           <Badge tone={ACTIVITY_TONE[c.hiringStatus]}>{ACTIVITY_LABEL[c.hiringStatus]}</Badge>
           {c.urlVerified ? (
-            <span className="inline-flex items-center gap-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-emerald-700">
+            <span
+              className="inline-flex items-center gap-1 text-[10px] font-semibold uppercase tracking-[0.12em]"
+              style={{ color: 'var(--pill-green)' }}
+            >
               <ShieldCheck className="h-3 w-3" /> Verified
             </span>
           ) : null}

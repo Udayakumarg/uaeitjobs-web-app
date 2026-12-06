@@ -1,8 +1,14 @@
 export function money(min?: number | null, max?: number | null, currency = 'AED') {
   if (!min && !max) return 'Salary undisclosed'
-  const format = (value: number) => `${currency} ${value.toLocaleString()}`
-  if (min && max) return `${format(min)} - ${format(max)}`
-  return min ? `From ${format(min)}` : `Up to ${format(max as number)}`
+  const ref = max ?? min ?? 0
+  const period = ref <= 1500 ? '/hr' : ref >= 120_000 ? '/yr' : '/mo'
+  const compact = (value: number) => {
+    if (value >= 100_000) return `${Math.round(value / 1000)}k`
+    return value.toLocaleString()
+  }
+  const format = (value: number) => `${currency} ${compact(value)}`
+  if (min && max) return `${format(min)} - ${compact(max)}${period}`
+  return min ? `From ${format(min)}${period}` : `Up to ${format(max as number)}${period}`
 }
 
 export function labelize(value?: string | null) {

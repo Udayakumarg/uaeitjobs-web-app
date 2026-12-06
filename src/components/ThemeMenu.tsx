@@ -35,6 +35,7 @@ export function ThemeMenu({ align = 'right' }: { align?: 'left' | 'right' }) {
         type="button"
         onClick={() => setOpen((value) => !value)}
         aria-label="Theme and colour"
+        title="Theme and colour"
         aria-haspopup="true"
         aria-expanded={open}
         className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-slate-600 transition hover:bg-slate-100 hover:text-slate-950"

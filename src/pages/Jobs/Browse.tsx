@@ -569,12 +569,12 @@ export default function JobBrowse({ hubSlug }: { hubSlug?: string }) {
         </div>
       </div>
 
-      {/* ── Panels (centred, subtle side frame eliminates wide white voids) ─── */}
-      <div className="flex-1">
-        <div className="mx-auto flex w-full max-w-7xl items-start bg-white md:border-x md:border-[var(--border)] min-h-[calc(100dvh-165px)]">
+      {/* ── Panels (centred, matching header/filter max-w-7xl px edges) ─── */}
+      <div className="flex-1 py-0 md:py-4">
+        <div className="mx-auto flex w-full max-w-7xl items-start px-4 sm:px-6 lg:px-8">
 
           {/* Job list — flows with page scroll */}
-          <aside className="w-full md:w-[380px] xl:w-[420px] shrink-0 flex flex-col border-r border-[var(--border)] bg-white">
+          <aside className="w-full md:w-[380px] xl:w-[420px] shrink-0 flex flex-col border border-[var(--border)] bg-white md:rounded-l-xl overflow-hidden">
             <div className="px-4 py-2.5 border-b border-[var(--border)] shrink-0 flex items-center justify-between gap-2 bg-white">
               <span className="text-xs font-bold text-black" aria-live="polite">
                 {jobsLoading ? '…' : `${total.toLocaleString()} ${total === 1 ? 'role' : 'roles'}`}
@@ -658,25 +658,27 @@ export default function JobBrowse({ hubSlug }: { hubSlug?: string }) {
           </aside>
 
           {/* Detail (desktop only — sticky alongside the scrolling role list) */}
-          <main ref={detailRef} className="hidden md:block flex-1 min-w-0 bg-white md:sticky md:top-[65px] md:h-[calc(100dvh-65px)] md:overflow-y-auto">
+          <main ref={detailRef} className="hidden md:block flex-1 min-w-0 bg-white border-y border-r border-[var(--border)] md:rounded-r-xl md:sticky md:top-[65px] md:h-[calc(100dvh-81px)] md:overflow-y-auto">
             {!selectedId ? (
               <div className="h-full flex flex-col items-center justify-center text-center p-10">
                 <div className="text-xs uppercase tracking-[0.2em] text-gray-400 mb-2">No role selected</div>
                 <p className="text-sm text-gray-500">Select a role from the list to view details.</p>
               </div>
-            ) : detailLoading ? (
+            ) : detailLoading && !detail ? (
               <div className="p-8 space-y-4">
                 <div className="h-3 w-32 shimmer" /><div className="h-8 w-3/4 shimmer" />
                 <div className="h-3 w-1/2 shimmer" /><div className="h-24 shimmer mt-6" />
               </div>
             ) : detail ? (
-              <DetailPanel
-                job={detail}
-                onSave={saveJob}
-                isSaved={savedIds.has(detail.id)}
-                isApplied={appliedIds.has(detail.id)}
-                onApply={(id) => setAppliedIds(prev => new Set([...prev, id]))}
-              />
+              <div className={detailLoading ? 'opacity-60 transition-opacity' : 'transition-opacity'}>
+                <DetailPanel
+                  job={detail}
+                  onSave={saveJob}
+                  isSaved={savedIds.has(detail.id)}
+                  isApplied={appliedIds.has(detail.id)}
+                  onApply={(id) => setAppliedIds(prev => new Set([...prev, id]))}
+                />
+              </div>
             ) : null}
           </main>
 
@@ -1421,7 +1423,7 @@ function DetailPanel({ job, onSave, isSaved, isApplied, onApply }: {
   }
 
   return (
-    <div className="p-6 lg:p-8">
+    <div className="p-6 lg:p-8 max-w-[74ch]">
       <div className="flex items-start justify-between gap-4 mb-6">
         <div className="min-w-0">
           <div className="flex items-center gap-2 mb-3">
@@ -1649,7 +1651,7 @@ const JobListItem = memo(function JobListItem({
           {isLinkedIn && (
             <span className="text-[11px] uppercase tracking-wider font-bold" style={{ color: '#0A66C2' }}>LinkedIn</span>
           )}
-          {job.remoteUae && (
+          {job.remoteUae && !/^remote/i.test(job.locationUae ?? '') && (
             <span className="text-[11px] uppercase tracking-wider font-bold" style={{ color: PINK }}>Remote</span>
           )}
           {job.immediateJoiner && (
