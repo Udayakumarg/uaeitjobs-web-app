@@ -308,12 +308,12 @@ export default function JobDetail() {
   return (
     <>
       {/* ── Nav bar ────────────────────────────────────────── */}
-      <div className="sticky top-16 z-20 border-b border-slate-200/80 bg-white/90 backdrop-blur-md">
+      <div className="sticky top-[68px] z-20 border-b border-[var(--border)] bg-[var(--bg-subtle)]/92 backdrop-blur-md">
         <div className="mx-auto flex max-w-4xl items-center justify-between px-4 py-3 sm:px-6">
-          <Link to="/jobs" className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-600 transition hover:text-slate-950">
+          <Link to="/jobs" className="inline-flex items-center gap-1.5 text-sm font-medium text-[var(--text-body)] transition hover:text-[var(--text)]">
             <ArrowLeft size={15} /> Back to all roles
           </Link>
-          <button onClick={share} className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-2xs transition hover:border-slate-300 hover:bg-slate-50 hover:text-slate-950">
+          <button onClick={share} className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--surface)] px-3.5 py-1.5 text-xs font-semibold text-[var(--text-body)] shadow-2xs transition hover:border-[var(--border-strong)] hover:text-[var(--text)]">
             <Share2 size={13} /> Share role
           </button>
         </div>
@@ -322,7 +322,7 @@ export default function JobDetail() {
       {/* ── Page content ───────────────────────────────────── */}
       <div className="bg-[var(--bg-subtle)] pb-36 pt-8 sm:pt-10">
       <div className="mx-auto max-w-4xl px-4 sm:px-6">
-      <article className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-[var(--shadow-card)] sm:p-10">
+      <article className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 shadow-[var(--shadow-card)] sm:p-10">
 
         {/* Company */}
         <div className="flex items-center gap-3">
@@ -346,7 +346,7 @@ export default function JobDetail() {
         </div>
 
         {/* Title */}
-        <h1 className="mt-4 font-display text-3xl font-bold leading-tight tracking-[-0.025em] text-slate-950 sm:text-4xl">
+        <h1 className="mt-4 font-editorial text-3xl font-semibold leading-tight tracking-[-0.02em] text-[var(--text)] sm:text-4xl">
           {job.title}
         </h1>
 

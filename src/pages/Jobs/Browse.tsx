@@ -9,7 +9,9 @@ import {
   ChevronDown,
   ExternalLink,
   Laptop,
+  LayoutList,
   MapPin,
+  PanelRight,
   Pencil,
   Search,
   SlidersHorizontal,
@@ -120,6 +122,17 @@ function saveRecentSearch(term: string) {
     const next = [clean, ...loadRecentSearches().filter(s => s.toLowerCase() !== clean.toLowerCase())].slice(0, 5)
     localStorage.setItem(RECENT_SEARCHES_KEY, JSON.stringify(next))
   } catch { /* ignore storage errors */ }
+}
+
+function jobSummarySnippet(job: Job): string {
+  const raw = (job.description || job.descriptionHtml || '')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/^overview\s*/i, '')
+    .replace(/[•▪◦]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+  if (!raw) return ''
+  return raw.length > 175 ? `${raw.slice(0, 172).trimEnd()}…` : raw
 }
 
 function HighlightText({ text, query }: { text: string; query: string }) {
@@ -529,9 +542,25 @@ export default function JobBrowse({ hubSlug }: { hubSlug?: string }) {
     }
   }, [user]) // eslint-disable-line react-hooks/exhaustive-deps
 
+  const [viewMode, setViewMode] = useState<'editorial' | 'split'>('editorial')
+  const [drawerOpen, setDrawerOpen] = useState(false)
+
+  useEffect(() => {
+    if (!drawerOpen) return
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setDrawerOpen(false) }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [drawerOpen])
+
   function handleJobClick(job: Job) {
-    if (window.innerWidth < 768) { navigate(`/jobs/${job.id}`) }
-    else { setSelectedId(job.id) }
+    if (window.innerWidth < 768) {
+      navigate(`/jobs/${job.id}`)
+    } else if (viewMode === 'editorial') {
+      setSelectedId(job.id)
+      setDrawerOpen(true)
+    } else {
+      setSelectedId(job.id)
+    }
   }
 
   // active chips
@@ -644,14 +673,293 @@ export default function JobBrowse({ hubSlug }: { hubSlug?: string }) {
         </div>
       </div>
 
-      {/* ── Panels (centred, matching header/filter max-w-7xl px edges) ─── */}
-      <div className="flex-1 py-0 md:py-5">
+      {/* ── Panels (Dubai Editorial: Left Facet Sidebar + Wide Cards + Slide-Over Drawer, or Split View) ─── */}
+      <div className="flex-1 py-4 md:py-6">
+        {viewMode === 'editorial' ? (
+          <div className="mx-auto grid w-full max-w-7xl gap-6 px-4 sm:px-6 lg:grid-cols-[260px_1fr] lg:px-8 items-start">
+            {/* Persistent Left Editorial Facet Sidebar (desktop) */}
+            <aside className="hidden lg:block sticky top-[80px] max-h-[calc(100dvh-96px)] overflow-y-auto rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 shadow-[var(--shadow-card)] space-y-5">
+              <div className="flex items-center justify-between border-b border-[var(--border)] pb-3">
+                <span className="text-[11px] font-bold uppercase tracking-[0.15em]" style={{ color: 'var(--gold)' }}>
+                  Refine Index
+                </span>
+                {hasFilters && (
+                  <button
+                    type="button"
+                    onClick={clearAll}
+                    className="text-xs font-semibold transition hover:underline"
+                    style={{ color: PINK }}
+                  >
+                    Reset all
+                  </button>
+                )}
+              </div>
+
+              {/* Emirate Facet */}
+              <div>
+                <p className="mb-2.5 text-xs font-bold text-[var(--text)]">Emirate</p>
+                <div className="space-y-1">
+                  {EMIRATES.map(({ value, label }) => {
+                    const active = emirates.has(value)
+                    return (
+                      <button
+                        key={value}
+                        type="button"
+                        onClick={() => setEmirates(toggleSet(emirates, value))}
+                        className={`flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-xs transition ${
+                          active
+                            ? 'bg-[var(--accent-soft)] font-semibold text-[var(--accent)]'
+                            : 'text-[var(--text-body)] hover:bg-[var(--surface-2)]'
+                        }`}
+                      >
+                        <span className="flex items-center gap-2">
+                          <span
+                            className="h-2 w-2 rounded-full"
+                            style={{ background: active ? PINK_FILL : 'var(--border-strong)' }}
+                          />
+                          {label}
+                        </span>
+                        {active && <Check size={12} />}
+                      </button>
+                    )
+                  })}
+                </div>
+              </div>
+
+              {/* Tech Stack Facet */}
+              <div className="border-t border-[var(--border)] pt-4">
+                <p className="mb-2.5 text-xs font-bold text-[var(--text)]">Practice / Stack</p>
+                <div className="flex flex-wrap gap-1.5">
+                  {JOB_CATEGORIES.map(({ value, label }) => {
+                    const active = jobCats.has(value)
+                    return (
+                      <button
+                        key={value}
+                        type="button"
+                        onClick={() => setJobCats(toggleSet(jobCats, value))}
+                        className={`rounded-full border px-2.5 py-1 text-[11px] font-medium transition ${
+                          active
+                            ? 'border-[var(--accent-ring)] bg-[var(--accent-soft)] font-semibold text-[var(--accent)]'
+                            : 'border-[var(--border)] bg-[var(--bg-subtle)] text-[var(--text-body)] hover:border-[var(--border-strong)]'
+                        }`}
+                      >
+                        {label}
+                      </button>
+                    )
+                  })}
+                </div>
+              </div>
+
+              {/* Posted Within Facet */}
+              <div className="border-t border-[var(--border)] pt-4">
+                <p className="mb-2.5 text-xs font-bold text-[var(--text)]">Posted Within</p>
+                <div className="grid grid-cols-2 gap-1.5">
+                  {POSTED_OPTIONS.map(({ value, label }) => {
+                    const active = posted === value
+                    return (
+                      <button
+                        key={value}
+                        type="button"
+                        onClick={() => setPosted(active ? '' : value)}
+                        className={`rounded-lg border px-2.5 py-1.5 text-[11px] font-medium transition ${
+                          active
+                            ? 'border-[var(--accent-ring)] bg-[var(--accent-soft)] font-semibold text-[var(--accent)]'
+                            : 'border-[var(--border)] bg-[var(--bg-subtle)] text-[var(--text-body)] hover:border-[var(--border-strong)]'
+                        }`}
+                      >
+                        {label}
+                      </button>
+                    )
+                  })}
+                </div>
+              </div>
+
+              {/* Job Type Facet */}
+              <div className="border-t border-[var(--border)] pt-4">
+                <p className="mb-2.5 text-xs font-bold text-[var(--text)]">Contract Type</p>
+                <div className="flex flex-wrap gap-1.5">
+                  {JOB_TYPES.map(({ value, label }) => {
+                    const active = jobTypes.has(value)
+                    return (
+                      <button
+                        key={value}
+                        type="button"
+                        onClick={() => setJobTypes(toggleSet(jobTypes, value))}
+                        className={`rounded-full border px-2.5 py-1 text-[11px] font-medium transition ${
+                          active
+                            ? 'border-[var(--accent-ring)] bg-[var(--accent-soft)] font-semibold text-[var(--accent)]'
+                            : 'border-[var(--border)] bg-[var(--bg-subtle)] text-[var(--text-body)] hover:border-[var(--border-strong)]'
+                        }`}
+                      >
+                        {label}
+                      </button>
+                    )
+                  })}
+                </div>
+              </div>
+
+              {/* Source / Channel Facet */}
+              {publishers.length > 0 && (
+                <div className="border-t border-[var(--border)] pt-4">
+                  <p className="mb-2.5 text-xs font-bold text-[var(--text)]">Source Channel</p>
+                  <div className="space-y-1">
+                    {publishers.slice(0, 7).map((p) => {
+                      const active = sources.has(p.key)
+                      return (
+                        <button
+                          key={p.key}
+                          type="button"
+                          onClick={() => setSources(toggleSet(sources, p.key))}
+                          className={`flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-xs transition ${
+                            active
+                              ? 'bg-[var(--accent-soft)] font-semibold text-[var(--accent)]'
+                              : 'text-[var(--text-body)] hover:bg-[var(--surface-2)]'
+                          }`}
+                        >
+                          <span className="truncate">{p.label}</span>
+                          <span className="font-mono text-[11px] text-[var(--text-muted)]">{p.count.toLocaleString()}</span>
+                        </button>
+                      )
+                    })}
+                  </div>
+                </div>
+              )}
+            </aside>
+
+            {/* Wide Breathing Editorial Job Feed */}
+            <div className="min-w-0 space-y-3.5">
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-5 py-3 shadow-2xs">
+                <div className="flex items-center gap-2.5">
+                  <span className="text-sm font-bold tabular-nums text-[var(--text)]" aria-live="polite">
+                    {jobsLoading ? 'Searching…' : `${total.toLocaleString()} ${total === 1 ? 'role' : 'roles'}`}
+                  </span>
+                  {!jobsLoading && hasFilters && (
+                    <span className="rounded-full px-2.5 py-0.5 text-[11px] font-semibold" style={{ background: PINK_BG, color: PINK }}>
+                      Filtered
+                    </span>
+                  )}
+                  {!jobsLoading && newestAgo && sortBy === 'newest' && (
+                    <span className="hidden sm:inline text-xs text-[var(--text-muted)]">· Updated {newestAgo}</span>
+                  )}
+                </div>
+
+                {/* Desktop View Switcher: Editorial Cards + Drawer vs Split Pane */}
+                <div className="hidden md:inline-flex items-center rounded-xl border border-[var(--border)] bg-[var(--bg-subtle)] p-0.5 text-xs font-semibold">
+                  <button
+                    type="button"
+                    onClick={() => { setViewMode('editorial'); setDrawerOpen(false) }}
+                    className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 transition bg-[var(--surface)] text-[var(--text)] shadow-2xs"
+                  >
+                    <LayoutList size={13} /> Cards
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => { setViewMode('split'); setDrawerOpen(false) }}
+                    className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 transition text-[var(--text-muted)] hover:text-[var(--text)]"
+                  >
+                    <PanelRight size={13} /> Split
+                  </button>
+                </div>
+              </div>
+
+              {!user && !nudgeHidden && !jobsLoading && jobs.length > 0 && (
+                <div className="flex items-center gap-3 rounded-2xl border border-[var(--accent-ring)] px-4 py-3" style={{ background: PINK_BG }}>
+                  <Bell size={14} className="shrink-0" style={{ color: PINK }} />
+                  <p className="min-w-0 flex-1 text-xs leading-5 text-[var(--text-body)]">
+                    <Link to="/register" className="font-bold hover:underline" style={{ color: PINK }}>Create a free UAEITJOBS profile</Link>
+                    {' '}to save roles, set search alerts, and track every application.
+                  </p>
+                  <button onClick={dismissNudge} aria-label="Dismiss" className="shrink-0 rounded p-1 text-[var(--text-muted)] hover:text-[var(--text)]">
+                    <X size={13} />
+                  </button>
+                </div>
+              )}
+
+              {jobsLoading ? (
+                <div className="space-y-3">
+                  {Array.from({ length: 6 }).map((_, i) => (
+                    <div key={i} className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-3">
+                      <div className="h-3 w-36 rounded shimmer" />
+                      <div className="h-5 w-2/3 rounded shimmer" />
+                      <div className="h-3 w-full rounded shimmer" />
+                    </div>
+                  ))}
+                </div>
+              ) : jobs.length === 0 ? (
+                <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-10 text-center shadow-2xs">
+                  <p className="font-editorial text-xl font-semibold text-[var(--text)]">No roles match these filters</p>
+                  <p className="mt-1.5 text-xs leading-5 text-[var(--text-muted)]">
+                    Try a broader keyword, synonyms like <span className="font-semibold">k8s</span> or <span className="font-semibold">&quot;react native&quot;</span>, or clear a filter.
+                  </p>
+                  {debouncedQuery.trim().length >= 2 && (suggestions.roles.length > 0 || suggestions.skills.length > 0) && (
+                    <div className="mt-4 flex flex-wrap justify-center gap-1.5">
+                      {suggestions.roles.slice(0, 3).map(r => (
+                        <button
+                          key={`ed-try-r-${r.value}`}
+                          onClick={() => handleQueryChange(r.value)}
+                          className="rounded-full border px-3 py-1 text-xs font-semibold transition hover:bg-[var(--accent-soft)]"
+                          style={{ borderColor: PINK_RING, color: PINK }}
+                        >
+                          {r.value}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                  <div className="mt-5 flex flex-wrap justify-center gap-2">
+                    {(hasFilters || debouncedQuery.trim()) && (
+                      <button
+                        onClick={clearAll}
+                        className="rounded-full px-4 py-2 text-xs font-bold text-white transition"
+                        style={{ background: PINK_FILL }}
+                      >
+                        Reset all filters
+                      </button>
+                    )}
+                  </div>
+                </div>
+              ) : (
+                <>
+                  <div className="space-y-3">
+                    {jobs.map((job) => (
+                      <EditorialJobCard
+                        key={job.id}
+                        job={job}
+                        active={drawerOpen && job.id === selectedId}
+                        isSaved={savedIds.has(job.id)}
+                        isApplied={appliedIds.has(job.id)}
+                        searchQuery={debouncedQuery}
+                        onSave={saveJob}
+                        onClick={handleJobClick}
+                      />
+                    ))}
+                  </div>
+                  {jobs.length < total && (
+                    <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 text-center shadow-2xs">
+                      <p className="mb-3 text-xs text-[var(--text-muted)]">
+                        Showing <strong className="text-[var(--text)]">{jobs.length.toLocaleString()}</strong> of {total.toLocaleString()} verified UAE roles
+                      </p>
+                      <button
+                        type="button"
+                        onClick={loadMore}
+                        disabled={loadingMore}
+                        className="rounded-full border border-[var(--accent-ring)] bg-[var(--accent-soft)] px-6 py-2.5 text-xs font-bold transition hover:opacity-85 disabled:opacity-50"
+                        style={{ color: PINK }}
+                      >
+                        {loadingMore ? 'Loading more roles…' : 'Load more roles'}
+                      </button>
+                    </div>
+                  )}
+                </>
+              )}
+            </div>
+          </div>
+        ) : (
         <div className="mx-auto flex w-full max-w-7xl items-start px-4 sm:px-6 lg:px-8">
 
           {/* Job list — flows with page scroll */}
-          <aside className="w-full md:w-[390px] xl:w-[430px] shrink-0 flex flex-col border border-slate-200/90 bg-white md:rounded-l-2xl shadow-[var(--shadow-card)] overflow-hidden">
-            <div className="px-4 py-3 border-b border-slate-100 shrink-0 flex items-center justify-between gap-2 bg-slate-50/70">
-              <span className="text-xs font-semibold tabular-nums text-slate-800" aria-live="polite">
+          <aside className="w-full md:w-[390px] xl:w-[430px] shrink-0 flex flex-col border border-[var(--border)] bg-[var(--surface)] md:rounded-l-2xl shadow-[var(--shadow-card)] overflow-hidden">
+            <div className="px-4 py-3 border-b border-[var(--border)] shrink-0 flex items-center justify-between gap-2 bg-[var(--surface-2)]">
+              <span className="text-xs font-semibold tabular-nums text-[var(--text)]" aria-live="polite">
                 {jobsLoading ? '…' : `${total.toLocaleString()} ${total === 1 ? 'role' : 'roles'}`}
                 {!jobsLoading && hasFilters && (
                   <span className="ml-2 rounded-full px-2 py-0.5 text-[10.5px] font-semibold" style={{ background: PINK_BG, color: PINK }}>
@@ -659,9 +967,13 @@ export default function JobBrowse({ hubSlug }: { hubSlug?: string }) {
                   </span>
                 )}
               </span>
-              {!jobsLoading && newestAgo && sortBy === 'newest' && (
-                <span className="text-[11px] font-medium text-slate-500">Updated {newestAgo}</span>
-              )}
+              <button
+                type="button"
+                onClick={() => setViewMode('editorial')}
+                className="hidden md:inline-flex items-center gap-1 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1 text-[11px] font-semibold text-[var(--text-body)] hover:text-[var(--accent)]"
+              >
+                <LayoutList size={12} /> Cards view
+              </button>
             </div>
 
             {!user && !nudgeHidden && !jobsLoading && jobs.length > 0 && (
@@ -806,7 +1118,67 @@ export default function JobBrowse({ hubSlug }: { hubSlug?: string }) {
           </main>
 
         </div>
+        )}
       </div>
+
+      {/* ── Slide-Over Editorial Reading Drawer (desktop editorial mode) ─── */}
+      {viewMode === 'editorial' && drawerOpen && selectedId && (
+        <div
+          className="fixed inset-0 z-50 hidden md:flex justify-end bg-black/35 backdrop-blur-[2px]"
+          onClick={() => setDrawerOpen(false)}
+          role="dialog"
+          aria-modal="true"
+          aria-label="Job details"
+        >
+          <div
+            className="animate-slide-in-right flex h-full w-full max-w-2xl flex-col border-l border-[var(--border)] bg-[var(--surface)] shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex shrink-0 items-center justify-between border-b border-[var(--border)] bg-[var(--bg-subtle)] px-6 py-3.5">
+              <div className="flex items-center gap-2 text-xs font-semibold text-[var(--text-muted)]">
+                <span className="h-2 w-2 rounded-full bg-emerald-600" />
+                Role Brief
+              </div>
+              <div className="flex items-center gap-2">
+                <Link
+                  to={`/jobs/${selectedId}`}
+                  className="inline-flex items-center gap-1 rounded-full border border-[var(--border)] bg-[var(--surface)] px-3 py-1 text-xs font-semibold text-[var(--text-body)] transition hover:border-[var(--accent-ring)] hover:text-[var(--accent)]"
+                >
+                  Open full page <ExternalLink size={11} />
+                </Link>
+                <button
+                  type="button"
+                  onClick={() => setDrawerOpen(false)}
+                  className="inline-flex items-center gap-1 rounded-full border border-[var(--border)] bg-[var(--surface)] px-3 py-1 text-xs font-semibold text-[var(--text-body)] transition hover:bg-[var(--surface-2)]"
+                  aria-label="Close job details"
+                >
+                  <X size={13} /> Close
+                </button>
+              </div>
+            </div>
+            <div className="flex-1 overflow-y-auto">
+              {detailLoading && !detail ? (
+                <div className="p-8 space-y-4">
+                  <div className="h-3 w-32 rounded shimmer" />
+                  <div className="h-8 w-3/4 rounded shimmer" />
+                  <div className="h-3 w-1/2 rounded shimmer" />
+                  <div className="h-24 rounded shimmer mt-6" />
+                </div>
+              ) : detail ? (
+                <div className={detailLoading ? 'opacity-60 transition-opacity' : 'transition-opacity'}>
+                  <DetailPanel
+                    job={detail}
+                    onSave={saveJob}
+                    isSaved={savedIds.has(detail.id)}
+                    isApplied={appliedIds.has(detail.id)}
+                    onApply={(id) => setAppliedIds(prev => new Set([...prev, id]))}
+                  />
+                </div>
+              ) : null}
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* ── Mobile filter sheet ─────────────────────────────────── */}
       <MobileFilterSheet open={mobileOpen} onClose={() => setMobileOpen(false)} {...fp} />
@@ -1653,7 +2025,7 @@ function DetailPanel({ job, onSave, isSaved, isApplied, onApply }: {
               </p>
             </div>
           </div>
-          <h1 className="font-display text-2xl lg:text-[1.85rem] font-bold tracking-[-0.02em] text-slate-900 leading-snug">{job.title}</h1>
+          <h1 className="font-editorial text-2xl lg:text-[2rem] font-semibold tracking-[-0.02em] text-[var(--text)] leading-tight">{job.title}</h1>
         </div>
         <div ref={actionsRef} className="flex items-center gap-2 shrink-0 mt-1 flex-wrap justify-end">
           {/* Applied badge — shown above the button, never disables it */}
@@ -1800,6 +2172,139 @@ function DetailPanel({ job, onSave, isSaved, isApplied, onApply }: {
     </div>
   )
 }
+
+// ── EditorialJobCard — wide full-context card for Dubai Editorial layout ──
+const EditorialJobCard = memo(function EditorialJobCard({
+  job, active, isSaved, isApplied, searchQuery = '', onSave, onClick,
+}: {
+  job: Job; active: boolean; isSaved: boolean; isApplied?: boolean; searchQuery?: string
+  onSave: (id: number, e: React.MouseEvent) => void
+  onClick: (j: Job) => void
+}) {
+  const sal = job.salaryMin || job.salaryMax ? money(job.salaryMin, job.salaryMax, job.salaryCurrency) : ''
+  const postedAgo = relativeTime(job.postedAt ?? job.createdAt)
+  const isNew = /^(just now|\d+ min ago|\d+h ago|1d ago)$/.test(postedAgo)
+  const skills = parseSkills(job.skills).slice(0, 5)
+  const snippet = jobSummarySnippet(job)
+  const emirateLabel = EMIRATES.find(e => e.value === job.emirate)?.label
+  const isDirect = job.source === 'ats' || job.source === 'oracle'
+  const isLinkedIn = !!(job.linkedinUrl || job.applyUrl?.toLowerCase().includes('linkedin.com'))
+
+  return (
+    <div
+      role="button"
+      tabIndex={0}
+      aria-current={active ? 'true' : undefined}
+      onClick={() => onClick(job)}
+      onKeyDown={(e) => {
+        if (e.target !== e.currentTarget) return
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onClick(job) }
+      }}
+      className={`group cursor-pointer rounded-2xl border bg-[var(--surface)] p-5 shadow-2xs transition-all hover:border-[var(--accent-ring)] hover:shadow-[var(--shadow-card)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] ${
+        active ? 'border-[var(--accent)] ring-1 ring-[var(--accent-ring)]' : 'border-[var(--border)]'
+      }`}
+    >
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div className="flex items-start gap-4 min-w-0 flex-1">
+          <CompanyLogo logoUrl={job.companyLogoUrl} companyName={job.companyName} size="md" className="shrink-0" />
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-xs font-bold truncate" style={{ color: PINK }}>
+                <HighlightText text={job.companyName} query={searchQuery} />
+              </span>
+              {isDirect && (
+                <span className="rounded-full px-2 py-0.5 text-[10.5px] font-semibold" style={{ background: PINK_BG, color: PINK }}>
+                  Direct Employer
+                </span>
+              )}
+              {!isDirect && isLinkedIn && (
+                <span className="rounded-full bg-[#0A66C2]/10 px-2 py-0.5 text-[10.5px] font-semibold text-[#0A66C2]">
+                  LinkedIn
+                </span>
+              )}
+              {isNew && (
+                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-emerald-700 ring-1 ring-inset ring-emerald-200">
+                  <span className="h-1 w-1 rounded-full bg-emerald-500" />
+                  New
+                </span>
+              )}
+              {isApplied && (
+                <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10.5px] font-semibold text-emerald-700">
+                  ✓ Applied
+                </span>
+              )}
+              <span className="text-xs text-[var(--text-muted)] tabular-nums">· {postedAgo}</span>
+            </div>
+
+            <h2 className="mt-1.5 font-editorial text-lg font-semibold leading-snug text-[var(--text)] transition-colors group-hover:text-[var(--accent)]">
+              <HighlightText text={job.title} query={searchQuery} />
+            </h2>
+
+            {snippet && (
+              <p className="mt-1.5 text-xs leading-5 text-[var(--text-body)] line-clamp-2">
+                {snippet}
+              </p>
+            )}
+          </div>
+        </div>
+
+        {/* Right metadata column */}
+        <div className="flex shrink-0 flex-col items-end gap-1.5 text-right">
+          <div className="flex items-center gap-2">
+            {sal ? (
+              <span className="rounded-full px-3 py-1 text-xs font-bold" style={{ background: PINK_BG, color: PINK }}>
+                {sal}
+              </span>
+            ) : (
+              <span className="inline-flex items-center gap-1 rounded-full border border-[var(--border)] bg-[var(--bg-subtle)] px-2.5 py-1 text-xs font-medium text-[var(--text-body)]">
+                <MapPin size={11} /> {emirateLabel ?? locationLabel(job.locationUae) ?? 'UAE'}
+              </span>
+            )}
+            <button
+              onClick={(e) => onSave(job.id, e)}
+              className="rounded-lg border border-[var(--border)] p-1.5 transition hover:bg-[var(--surface-2)]"
+              aria-label={isSaved ? 'Remove from saved' : 'Save job'}
+            >
+              {isSaved
+                ? <BookmarkCheck size={14} style={{ color: PINK }} />
+                : <Bookmark size={14} className="text-[var(--text-muted)]" />}
+            </button>
+          </div>
+          <span className="text-xs text-[var(--text-muted)]">
+            {[
+              sal ? (emirateLabel ?? locationLabel(job.locationUae)) : null,
+              job.experienceLevel ? experienceLabel(job.experienceLevel) : null,
+              job.remoteUae ? 'Remote UAE' : null,
+            ].filter(Boolean).join(' · ')}
+          </span>
+        </div>
+      </div>
+
+      {/* Bottom skill chips + inspect CTA */}
+      <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border)] pt-3">
+        <div className="flex flex-wrap items-center gap-1.5">
+          {skills.length > 0 ? (
+            skills.map((sk) => (
+              <span
+                key={sk}
+                className="rounded-md border border-[var(--border)] bg-[var(--bg-subtle)] px-2.5 py-0.5 text-[11px] font-medium text-[var(--text-body)]"
+              >
+                {sk}
+              </span>
+            ))
+          ) : (
+            <span className="text-[11px] font-medium text-[var(--text-muted)]">
+              {[job.jobType ? labelize(job.jobType) : null, job.visaType ? labelize(job.visaType) : null].filter(Boolean).join(' · ') || 'UAE Technology Role'}
+            </span>
+          )}
+        </div>
+        <span className="text-xs font-bold transition-transform group-hover:translate-x-0.5" style={{ color: PINK }}>
+          Inspect &amp; Apply →
+        </span>
+      </div>
+    </div>
+  )
+})
 
 // ── JobListItem — memoized so filter changes don't re-render unchanged cards ──
 const JobListItem = memo(function JobListItem({
