@@ -676,9 +676,9 @@ export default function JobBrowse({ hubSlug }: { hubSlug?: string }) {
       {/* ── Panels (Dubai Editorial: Left Facet Sidebar + Wide Cards + Slide-Over Drawer, or Split View) ─── */}
       <div className="flex-1 py-4 md:py-6">
         {viewMode === 'editorial' ? (
-          <div className="mx-auto grid w-full max-w-7xl gap-6 px-4 sm:px-6 lg:grid-cols-[260px_1fr] lg:px-8 items-start">
-            {/* Persistent Left Editorial Facet Sidebar (desktop) */}
-            <aside className="hidden lg:block sticky top-[80px] max-h-[calc(100dvh-96px)] overflow-y-auto rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 shadow-[var(--shadow-card)] space-y-5">
+          <div className="mx-auto grid w-full max-w-7xl gap-6 px-4 sm:px-6 md:grid-cols-[248px_1fr] lg:px-8 items-start">
+            {/* Persistent Left Editorial Facet Sidebar (desktop/tablet) */}
+            <aside className="hidden md:block sticky top-[80px] max-h-[calc(100dvh-96px)] overflow-y-auto rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 shadow-[var(--shadow-card)] space-y-5">
               <div className="flex items-center justify-between border-b border-[var(--border)] pb-3">
                 <span className="text-[11px] font-bold uppercase tracking-[0.15em]" style={{ color: 'var(--gold)' }}>
                   Refine Index

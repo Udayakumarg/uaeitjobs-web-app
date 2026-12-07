@@ -176,23 +176,24 @@ export default function Landing() {
                 onSubmit={handleHeroSearch}
                 className="mt-8 flex max-w-2xl flex-col gap-2 rounded-2xl border border-[var(--border-strong)] bg-[var(--surface)] p-2 shadow-[var(--shadow-elevated)] sm:flex-row sm:items-center"
               >
-                <div className="flex flex-1 items-center gap-3 px-3.5">
+                <div className="flex flex-1 items-center gap-3 px-3.5 min-w-0">
                   <Search size={17} className="shrink-0 text-[var(--text-muted)]" />
                   <input
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}
-                    placeholder="Role, skill, or company (e.g. QA Engineer, DevOps)"
-                    className="w-full bg-transparent py-2.5 text-sm font-medium text-[var(--text)] placeholder:font-normal placeholder:text-[var(--text-muted)] focus:outline-none"
+                    placeholder="Role, skill, or company…"
+                    className="w-full min-w-0 bg-transparent py-2.5 text-sm font-medium text-[var(--text)] placeholder:font-normal placeholder:text-[var(--text-muted)] focus:outline-none"
                   />
                 </div>
-                <div className="hidden h-7 w-px bg-[var(--border)] sm:block" />
-                <div className="relative sm:w-40">
+                <div className="hidden h-7 w-px bg-[var(--border)] sm:block shrink-0" />
+                <div className="relative shrink-0 sm:w-[148px]">
                   <MapPin size={14} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" />
                   <select
                     value={emirate}
                     onChange={(e) => setEmirate(e.target.value)}
                     aria-label="Filter by Emirate"
-                    className="w-full appearance-none rounded-xl bg-transparent py-2.5 pl-8 pr-7 text-xs font-semibold text-[var(--text-body)] focus:outline-none cursor-pointer"
+                    style={{ appearance: 'none', WebkitAppearance: 'none', MozAppearance: 'none' }}
+                    className="appearance-none w-full whitespace-nowrap rounded-xl bg-transparent py-2.5 pl-8 pr-7 text-xs font-semibold text-[var(--text-body)] focus:outline-none cursor-pointer"
                   >
                     {EMIRATE_SELECT.map((opt) => (
                       <option key={opt.value} value={opt.value}>{opt.label}</option>
